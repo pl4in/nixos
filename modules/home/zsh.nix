@@ -51,6 +51,56 @@
       }
     ];
 
+    siteFunctions = {
+      btc = ''
+        local cache_file="$HOME/.cache/btc_last_device"
+
+        if [[ -n "$1" ]]; then
+          rfkill unblock bluetooth && sleep 1
+          if bluetoothctl connect "$1"; then
+            mkdir -p "$HOME/.cache"
+            echo "$1" > "$cache_file"
+          fi
+        else
+          if [[ -f "$cache_file" ]]; then
+            local last_device
+            last_device=$(<"$cache_file")
+            echo "Connecting to last device: $last_device"
+            rfkill unblock bluetooth && sleep 1
+            bluetoothctl connect "$last_device"
+          else
+            echo "No connected device stored. Showing paired devices:"
+            bluetoothctl devices
+          fi
+        fi
+      '';
+
+      btd = ''
+        bluetoothctl devices Connected |
+          awk '{print $2}' |
+          while read -r dev; do
+            bluetoothctl disconnect "$dev"
+          done
+
+        rfkill block bluetooth
+      '';
+
+      bti = ''
+        if [[ -n "$1" ]]; then
+          bluetoothctl info "$1"
+        else
+          bluetoothctl devices Connected |
+            awk '{print $2}' |
+            head -n1 |
+            xargs -r bluetoothctl info
+        fi
+      '';
+
+      _bt_devices = ''
+        compadd $(bluetoothctl devices | awk '{print $2}')
+      '';
+    };
+
     completionInit = ''
       autoload -U promptinit; promptinit
       zstyle ':plugin:ez-compinit' 'compstyle' 'ohmy'
@@ -64,6 +114,9 @@
 
       eval "$(dircolors -b)"
       zstyle ':completion:*' list-colors "''${(s.:.)LS_COLORS}"
+
+      # initialize bluetooth autocomplete
+      compdef _bt_devices btc bti
     '';
   };
 
