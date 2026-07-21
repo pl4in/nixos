@@ -1,14 +1,14 @@
 { pkgs, lib, ... }: {
-  nix.settings.experimental-features = [
-    "nix-command"
-    "flakes"
-  ];
-
-  nix.nixPath = lib.mkForce [
-    "nixpkgs=flake:nixpkgs"
-  ];
-
   nix = {
+    settings.experimental-features = [
+      "nix-command"
+      "flakes"
+    ];
+
+    nixPath = lib.mkForce [
+      "nixpkgs=flake:nixpkgs"
+    ];
+
     gc = {
       automatic = true;
       dates = "weekly";
@@ -17,6 +17,8 @@
     };
     optimise.automatic = true;
   };
+
+  nixpkgs.config.allowUnfree = true;
 
   i18n.defaultLocale = "en_US.UTF-8";
   time.timeZone = "Asia/Kolkata";

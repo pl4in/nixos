@@ -3,6 +3,7 @@
     p7zip
     librewolf
     libreoffice
+    android-tools
   ];
 
   programs.btop = {

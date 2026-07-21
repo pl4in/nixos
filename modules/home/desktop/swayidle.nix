@@ -26,39 +26,35 @@ in
   services.swayidle = {
     enable = true;
 
+    extraArgs = lib.mkForce [ ];
+
     events = {
       before-sleep = lib.getExe beforeSleep;
 
-      lock =
-        "${lib.getExe' pkgs.procps "pidof"} qs >/dev/null || ${quickshell} -c lockscreen";
+      lock = "${lib.getExe' pkgs.procps "pidof"} qs >/dev/null || ${quickshell} -c lockscreen";
 
-      after-resume =
-        "${lib.getExe' pkgs.util-linux "rfkill"} unblock wlan";
+      after-resume = "${lib.getExe' pkgs.util-linux "rfkill"} unblock wlan";
     };
 
     timeouts = [
       {
         timeout = 120;
 
-        command =
-          "${lib.getExe pkgs.brightnessctl} -s set 10";
+        command = "${lib.getExe pkgs.brightnessctl} -s set 10";
 
-        resumeCommand =
-          "${lib.getExe pkgs.brightnessctl} -r";
+        resumeCommand = "${lib.getExe pkgs.brightnessctl} -r";
       }
 
       {
         timeout = 300;
 
-        command =
-          "${lib.getExe' pkgs.systemd "loginctl"} lock-session";
+        command = "${lib.getExe' pkgs.systemd "loginctl"} lock-session";
       }
 
       {
         timeout = 420;
 
-        command =
-          "${lib.getExe' pkgs.systemd "systemctl"} suspend";
+        command = "${lib.getExe' pkgs.systemd "systemctl"} suspend";
       }
     ];
   };

@@ -1,9 +1,17 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 {
   imports = [ ./hardware-configuration.nix ];
 
-  boot.kernelParams = [ "i915.force_probe=!7d51" "xe.force_probe=7d51" ];
+  boot.kernelParams = [
+    "i915.force_probe=!7d51"
+    "xe.force_probe=7d51"
+  ];
   boot.extraModprobeConfig = ''
     options asus_wmi fnlock_default=N
   '';
@@ -21,4 +29,3 @@
 
   system.stateVersion = "26.11";
 }
-

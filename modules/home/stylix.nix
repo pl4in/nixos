@@ -1,6 +1,4 @@
 { pkgs, ... }: {
-  home.pointerCursor.enable = true;
-
   stylix = {
     targets = {
       waybar.enable = false;
@@ -10,6 +8,8 @@
       neovim.enable = false;
     };
   };
+
+  home.pointerCursor.enable = true;
 
   gtk = {
     enable = true;
