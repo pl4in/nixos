@@ -1,9 +1,11 @@
 { pkgs, ... }: {
   home.packages = with pkgs; [
+    file
     p7zip
     librewolf
     libreoffice
     android-tools
+    umu-launcher
   ];
 
   programs.btop = {
