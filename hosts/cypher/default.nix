@@ -1,25 +1,29 @@
 {
-  config,
-  lib,
   pkgs,
   ...
 }:
 
 {
-  imports = [ ./hardware-configuration.nix ];
-
-  boot.kernelParams = [
-    "i915.force_probe=!7d51"
-    "xe.force_probe=7d51"
+  imports = [
+    ./hardware-configuration.nix
+    ./disko.nix
   ];
-  boot.extraModprobeConfig = ''
-    options asus_wmi fnlock_default=N
-  '';
 
-  boot.initrd.kernelModules = [ "xe" ];
+  boot = {
+    initrd.kernelModules = [ "xe" ];
+
+    kernelParams = [
+      "i915.force_probe=!7d51"
+      "xe.force_probe=7d51"
+    ];
+    extraModprobeConfig = ''
+      options asus_wmi fnlock_default=N
+    '';
+  };
 
   hardware.graphics = {
     enable = true;
+
     extraPackages = with pkgs; [
       intel-media-driver
       vpl-gpu-rt

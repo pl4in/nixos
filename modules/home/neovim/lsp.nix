@@ -59,6 +59,7 @@
         clangd.enable = true;
         pyright.enable = true;
         lua_ls.enable = true;
+        nixd.enable = true;
       };
 
       keymaps = {

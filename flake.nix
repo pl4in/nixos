@@ -23,6 +23,10 @@
       url = "github:nix-community/nix-index-database";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -34,6 +38,7 @@
       niri,
       nixvim,
       nix-index-database,
+      disko,
       ...
     }:
     let
@@ -53,6 +58,7 @@
           lanzaboote.nixosModules.lanzaboote
           stylix.nixosModules.stylix
           niri.nixosModules.niri
+          disko.nixosModules.disko
 
           {
             home-manager.useGlobalPkgs = true;

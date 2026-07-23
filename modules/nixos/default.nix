@@ -10,5 +10,6 @@
     ./niri.nix
     ./power.nix
     ./substituters.nix
+    ./zsh.nix
   ];
 }
