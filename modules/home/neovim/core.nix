@@ -1,4 +1,4 @@
-{
+{ pkgs, ... }: {
   programs.nixvim = {
     enable = true;
 
@@ -19,7 +19,15 @@
         plugins = true;
       };
 
-      combinePlugins.enable = true;
+      combinePlugins = {
+        enable = true;
+        standalonePlugins = with pkgs; [
+          vimPlugins.auto-pairs
+          vimPlugins.rainbow
+          vimPlugins.cmp-under-comparator
+          vimPlugins.vim-commentary
+        ];
+      };
     };
 
     clipboard.providers.wl-copy.enable = true;

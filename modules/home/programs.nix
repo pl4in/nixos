@@ -1,17 +1,12 @@
 { pkgs, ... }: {
   home.packages = with pkgs; [
     file
-    p7zip
-    librewolf
+    (p7zip.override { enableUnfree = true; })
     libreoffice
     android-tools
     umu-launcher
+    wineWow64Packages.stagingFull
   ];
 
-  programs.btop = {
-    enable = true;
-    settings = {
-      "update_ms" = 100;
-    };
-  };
+  programs.librewolf.enable = true;
 }

@@ -10,5 +10,6 @@
     ./fastfetch.nix
     ./direnv.nix
     ./nix-index.nix
+    ./btop.nix
   ];
 }

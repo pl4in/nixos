@@ -11,5 +11,6 @@
     ./power.nix
     ./substituters.nix
     ./zsh.nix
+    ./virtualization.nix
   ];
 }
