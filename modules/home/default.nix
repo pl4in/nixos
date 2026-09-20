@@ -5,7 +5,7 @@
     ./neovim
     ./core.nix
     ./programs.nix
-    ./stylix.nix
+    ./theme.nix
     ./zsh.nix
     ./fastfetch.nix
     ./direnv.nix

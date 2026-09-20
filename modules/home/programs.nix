@@ -5,7 +5,7 @@
     libreoffice
     android-tools
     umu-launcher
-    wineWow64Packages.stagingFull
+    (discord.override { withVencord = true; })
   ];
 
   programs.librewolf.enable = true;

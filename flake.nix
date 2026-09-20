@@ -11,10 +11,6 @@
       url = "github:nix-community/lanzaboote";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    stylix = {
-      url = "github:nix-community/stylix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     niri = {
       url = "github:sodiboo/niri-flake";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -34,7 +30,6 @@
       nixpkgs,
       home-manager,
       lanzaboote,
-      stylix,
       niri,
       nixvim,
       nix-index-database,
@@ -56,7 +51,6 @@
 
           home-manager.nixosModules.home-manager
           lanzaboote.nixosModules.lanzaboote
-          stylix.nixosModules.stylix
           niri.nixosModules.niri
           disko.nixosModules.disko
 

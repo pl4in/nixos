@@ -1,8 +1,7 @@
 { config, ... }: {
   programs.rofi = {
     enable = true;
-    modes = [ "drun" ];
-    extraConfig = {
+    settings = {
       modi = "drun";
       show-icons = true;
       drun-display-format = "{name}";
