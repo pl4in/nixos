@@ -7,10 +7,10 @@
       defaultNetwork.settings.dns_enabled = true;
     };
 
-    libvirtd.enable = true;
+    libvirtd.enable = false;
   };
 
-  programs.virt-manager.enable = true;
+  programs.virt-manager.enable = false;
 
   environment.systemPackages = with pkgs; [
     podman-compose

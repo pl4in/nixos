@@ -8,8 +8,8 @@
     ./users.nix
     ./niri.nix
     ./power.nix
-    ./substituters.nix
     ./zsh.nix
     ./virtualization.nix
+    ./programs.nix
   ];
 }
