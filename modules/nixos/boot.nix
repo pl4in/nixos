@@ -6,13 +6,13 @@
       timeout = 0;
     };
 
-    kernelPackages = pkgs.linuxPackages_latest;
+    kernelPackages = pkgs.linuxPackages_zen;
 
     lanzaboote = {
       enable = true;
       pkiBundle = "/var/lib/sbctl";
 
-      configurationLimit = 8;
+      configurationLimit = 4;
 
       measuredBoot = {
         enable = true;

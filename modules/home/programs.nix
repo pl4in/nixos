@@ -6,6 +6,7 @@
     android-tools
     umu-launcher
     (discord.override { withVencord = true; })
+    brave-origin
   ];
 
   programs.librewolf.enable = true;

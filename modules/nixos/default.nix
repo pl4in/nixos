@@ -11,5 +11,6 @@
     ./zsh.nix
     ./virtualization.nix
     ./programs.nix
+    ./nix-ld.nix
   ];
 }

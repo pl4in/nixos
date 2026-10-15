@@ -16,6 +16,7 @@
       "i915.force_probe=!7d51"
       "xe.force_probe=7d51"
     ];
+
     extraModprobeConfig = ''
       options asus_wmi fnlock_default=N
     '';
@@ -28,6 +29,7 @@
       intel-media-driver
       vpl-gpu-rt
       intel-compute-runtime
+      level-zero
     ];
   };
 

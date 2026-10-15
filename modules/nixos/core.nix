@@ -1,13 +1,15 @@
 { lib, ... }: {
   nix = {
-    settings.experimental-features = [
-      "nix-command"
-      "flakes"
-    ];
+    settings = {
+      experimental-features = [
+        "nix-command"
+        "flakes"
+      ];
 
-    nixPath = lib.mkForce [
-      "nixpkgs=flake:nixpkgs"
-    ];
+      nix-path = lib.mkForce [
+        "nixpkgs=flake:nixpkgs"
+      ];
+    };
 
     gc = {
       automatic = true;
