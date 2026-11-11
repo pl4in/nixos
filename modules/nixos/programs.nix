@@ -3,4 +3,6 @@
     vim
     git
   ];
+
+  programs.gamescope.enable = true;
 }

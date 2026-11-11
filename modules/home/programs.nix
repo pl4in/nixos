@@ -5,9 +5,13 @@
     libreoffice
     android-tools
     umu-launcher
-    (discord.override { withVencord = true; })
-    brave-origin
+    # (discord.override { withVencord = true; })
+    discord
+    python314FreeThreading
   ];
 
-  programs.librewolf.enable = true;
+  programs = {
+    librewolf.enable = true;
+    claude-code.enable = true;
+  };
 }

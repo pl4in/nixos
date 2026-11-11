@@ -7,7 +7,7 @@
         bold.family = "FiraCode Nerd Font";
         italic.family = "FiraCode Nerd Font";
 
-        size = lib.mkForce 18;
+        size = lib.mkForce 16;
         offset = {
           x = 0;
           y = 0;

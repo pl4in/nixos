@@ -9,8 +9,8 @@
 
       TLP_PROFILE_AC = "PRF";
       PLATFORM_PROFILE_ON_AC = "performance";
-      CPU_SCALING_GOVERNOR_ON_AC = "performance";
-      CPU_ENERGY_PERF_POLICY_ON_AC = "performance";
+      CPU_SCALING_GOVERNOR_ON_AC = "powersave";
+      CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
       CPU_HWP_DYN_BOOST_ON_AC = 1;
 
       TLP_PROFILE_BAT = "BAL";
