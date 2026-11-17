@@ -12,5 +12,6 @@
     ./virtualization.nix
     ./programs.nix
     ./nix-ld.nix
+    ./btop.nix
   ];
 }

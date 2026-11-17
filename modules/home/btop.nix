@@ -1,6 +1,7 @@
 {
   programs.btop = {
     enable = true;
+    package = null; # binary comes from the cap_perfmon wrapper in modules/nixos/btop.nix
     settings = {
       "update_ms" = 100;
       "color_theme" = "catppuccin-mocha";
