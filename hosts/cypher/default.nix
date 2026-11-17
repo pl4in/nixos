@@ -10,12 +10,10 @@
   ];
 
   boot = {
-    initrd.kernelModules = [ "xe" ];
-
-    kernelParams = [
-      "i915.force_probe=!7d51"
-      "xe.force_probe=7d51"
-    ];
+    # Arrow Lake iGPU (8086:7d51) is natively supported by i915; forcing the
+    # xe driver here is still experimental on this platform (per Mesa) and
+    # suspected of causing multi-second display freezes.
+    initrd.kernelModules = [ "i915" ];
 
     extraModprobeConfig = ''
       options asus_wmi fnlock_default=N
