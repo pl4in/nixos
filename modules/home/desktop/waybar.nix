@@ -116,10 +116,29 @@
       	  transition: all 0.3s ease-in-out;
       	}
 
+      	/* waybar >= 0.16 wraps the label in a box packed to the start, so
+      	   size the label (which centres its text) instead of the button,
+      	   and stop the global margin-top from stacking on the box. */
+      	#workspaces button box {
+      	  margin-top: 0;
+      	}
+
+      	/* 32px matches the GTK theme's text-button width, which the buttons
+      	   no longer get. The width needs its own transition to keep pace with
+      	   the button's colour fade. */
+      	#workspaces button label {
+      	  min-width: 32px;
+      	  transition: min-width 0.3s ease-in-out;
+      	}
+
+      	#workspaces button.active label,
+      	#workspaces button:hover label {
+      	  min-width: 50px;
+      	}
+
       	#workspaces button.active {
       	  font-size: 13px;
       	  padding-bottom: 3px;
-      	  min-width: 50px;
 
       	  color: @crust;
       	  background-color: @blue;
@@ -128,7 +147,6 @@
 
       	#workspaces button:hover {
       	  border-radius: 16px;
-      	  min-width: 50px;
       	  background-size: 400% 400%;
 
       	  background-color: @lavender;

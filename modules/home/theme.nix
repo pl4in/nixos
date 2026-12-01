@@ -25,6 +25,10 @@
     };
   };
 
+  # Exposed via xdg-desktop-portal as org.freedesktop.appearance color-scheme;
+  # Firefox/LibreWolf use it for native popups (context menus) on Wayland.
+  dconf.settings."org/gnome/desktop/interface".color-scheme = "prefer-dark";
+
   qt = {
     enable = true;
     platformTheme.name = "qtct";
