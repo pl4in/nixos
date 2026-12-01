@@ -11,10 +11,6 @@
       url = "github:nix-community/lanzaboote";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    niri = {
-      url = "github:sodiboo/niri-flake";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     nix-index-database = {
       url = "github:nix-community/nix-index-database";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -30,7 +26,6 @@
       nixpkgs,
       home-manager,
       lanzaboote,
-      niri,
       nixvim,
       nix-index-database,
       disko,
@@ -51,7 +46,6 @@
 
           home-manager.nixosModules.home-manager
           lanzaboote.nixosModules.lanzaboote
-          niri.nixosModules.niri
           disko.nixosModules.disko
 
           {
