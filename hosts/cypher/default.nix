@@ -31,5 +31,12 @@
     ];
   };
 
+  zramSwap.enable = true;
+
+  services = {
+    fwupd.enable = true;
+    btrfs.autoScrub.enable = true;
+  };
+
   system.stateVersion = "26.11";
 }

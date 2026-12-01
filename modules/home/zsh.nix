@@ -36,7 +36,7 @@
         src = pkgs.fetchFromGitHub {
           owner = "reobin";
           repo = "typewritten";
-          rev = "master";
+          rev = "06f8575e24792b2a9cd9539e39b537801ec1b4c0";
           sha256 = "sha256-KoKBJahmj5p4dx3sIJMpOcIx7iuxO5EkSqD1+1w6IBY=";
         };
       }
@@ -45,7 +45,7 @@
         src = pkgs.fetchFromGitHub {
           owner = "mattmc3";
           repo = "ez-compinit";
-          rev = "master";
+          rev = "5c9b6da88a463573e26e6846ff164026640ef2f6";
           sha256 = "sha256-j/HF2hwBHvNNQpXSyEswCLZIPk8Ee+goB8fC3FALqgo=";
         };
       }

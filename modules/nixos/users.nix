@@ -6,8 +6,7 @@
     extraGroups = [
       "wheel"
       "networkmanager"
-      "pipewire"
-      "podman"
+      "pipewire" # raises the realtime limits PipeWire uses
     ];
   };
 }

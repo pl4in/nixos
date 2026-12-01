@@ -31,7 +31,7 @@ in
     events = {
       before-sleep = lib.getExe beforeSleep;
 
-      lock = "${lib.getExe' pkgs.procps "pidof"} qs >/dev/null || ${quickshell} -c lockscreen";
+      lock = "${lib.getExe' pkgs.procps "pidof"} quickshell >/dev/null || ${quickshell} -c lockscreen";
 
       after-resume = "${lib.getExe' pkgs.util-linux "rfkill"} unblock wlan";
     };

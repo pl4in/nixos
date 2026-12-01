@@ -1,4 +1,4 @@
-{ pkgs, ... }: {
+{ config, pkgs, ... }: {
   home.pointerCursor = {
     enable = true;
     name = "catppuccin-mocha-dark-cursors";
@@ -20,8 +20,10 @@
       gtk-application-prefer-dark-theme = 1;
     };
 
-    gtk4.extraConfig = {
-      gtk-application-prefer-dark-theme = 1;
+    gtk4 = {
+      # no longer inherited from gtk.theme as of stateVersion 26.05
+      theme = config.gtk.theme;
+      extraConfig.gtk-application-prefer-dark-theme = 1;
     };
   };
 

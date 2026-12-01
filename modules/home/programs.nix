@@ -23,13 +23,5 @@
   programs = {
     librewolf.enable = true;
     claude-code.enable = true;
-    gh = {
-      gitCredentialHelper.enable = false;
-      enable = true;
-      settings = {
-        git_protocol = "ssh";
-        aliases.co = "pr checkout";
-      };
-    };
   };
 }

@@ -106,8 +106,9 @@
       	  background-color: @base;
       	}
 
+      	/* same vertical padding in every state, or each switch resizes the bar */
       	#workspaces button {
-      	  padding: 0px 6px;
+      	  padding: 0px 6px 3px;
       	  margin: 0px 6px;
       	  border-radius: 46px;
 
@@ -138,7 +139,6 @@
 
       	#workspaces button.active {
       	  font-size: 13px;
-      	  padding-bottom: 3px;
 
       	  color: @crust;
       	  background-color: @blue;

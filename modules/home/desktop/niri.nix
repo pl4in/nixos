@@ -30,9 +30,8 @@
 
       environment = {
         ELECTRON_OZONE_PLATFORM_HINT = "auto";
-        QT_QPA_PLATFORM = "wayland";
+        QT_QPA_PLATFORM = "wayland;xcb";
         NIXOS_OZONE_WL = "1";
-        GTK_THEME = "catppuccin-mocha-blue-standard";
       };
 
       layout = {
