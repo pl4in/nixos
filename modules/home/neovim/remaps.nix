@@ -14,5 +14,5 @@
         action.__raw = "vim.diagnostic.open_float";
       }
     ];
-  };  
+  };
 }

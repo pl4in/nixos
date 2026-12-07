@@ -1,4 +1,8 @@
-{ lib, stdenvNoCC, grim }:
+{
+  lib,
+  stdenvNoCC,
+  grim,
+}:
 
 stdenvNoCC.mkDerivation {
   pname = "quickshell-lockscreen";
