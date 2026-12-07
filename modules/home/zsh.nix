@@ -2,6 +2,13 @@
   programs.zsh = {
     enable = true;
     enableCompletion = true;
+    setOptions = [
+      "EXTENDED_GLOB"
+      "AUTO_PUSHD"
+      "PUSHD_IGNORE_DUPS"
+      "PUSHD_SILENT"
+      "PUSHD_MINUS"
+    ];
 
     history = {
       append = true;
