@@ -34,5 +34,12 @@ stdenvNoCC.mkDerivation {
       --replace-fail '@accent@' '${palette.accent}' \
       --replace-fail '@niri@' '${lib.getExe niri}' \
       --replace-fail '@quickshell@' '${lib.getExe quickshell}'
+
+    # shared type from palette.fonts
+    for f in $out/bar/Bar.qml $out/launcher/Launcher.qml $out/lockscreen/LockSurface.qml; do
+      substituteInPlace "$f" \
+        --replace-quiet '@monoFont@' '${palette.fonts.mono}' \
+        --replace-quiet '@sansFont@' '${palette.fonts.sans}'
+    done
   '';
 }

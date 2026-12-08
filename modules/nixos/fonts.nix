@@ -1,4 +1,5 @@
-{ pkgs, ... }: {
+{ pkgs, ... }:
+{
   console = {
     font = "ter-132b";
     keyMap = "us";
@@ -7,15 +8,23 @@
 
   fonts = {
     packages = with pkgs; [
+      geist-font
+      nerd-fonts.geist-mono
+      # fallback for scripts Geist doesn't cover, and emoji
       noto-fonts
-      fira-code
-      nerd-fonts.fira-code
     ];
 
+    # keep in step with palette.fonts in modules/home/palette.nix
     fontconfig.defaultFonts = {
-      sansSerif = [ "Noto Sans" ];
-      serif = [ "Noto Sans" ];
-      monospace = [ "FiraCode Nerd Font" ];
+      sansSerif = [
+        "Geist"
+        "Noto Sans"
+      ];
+      serif = [
+        "Geist Serif"
+        "Noto Serif"
+      ];
+      monospace = [ "GeistMono Nerd Font" ];
     };
   };
 }

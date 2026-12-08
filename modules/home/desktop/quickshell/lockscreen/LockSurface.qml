@@ -31,8 +31,8 @@ Item {
         readonly property color alert: "#f38ba8"    // red
     }
 
-    readonly property string monoFont: "FiraCode Nerd Font"
-    readonly property string displayFont: "Noto Sans"
+    readonly property string monoFont: "@monoFont@"
+    readonly property string displayFont: "@sansFont@"
 
     // ------------------------------------------------------------
     // Background: a screenshot of the desktop taken (via grim, in shell.qml)

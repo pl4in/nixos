@@ -44,6 +44,15 @@ in
     radius = 12;
     gap = 12;
 
+    # one type family everywhere: Geist for UI text, Geist Mono (with Nerd Font
+    # icons) for the terminal and labels, Geist Serif for serif text. The
+    # system-wide fontconfig defaults in modules/nixos/fonts.nix name the same.
+    fonts = {
+      sans = "Geist";
+      serif = "Geist Serif";
+      mono = "GeistMono Nerd Font";
+    };
+
     # glsl "#b4befe" -> "vec3(0.705882, 0.745098, 0.996078)", for niri shaders
     glsl =
       color:

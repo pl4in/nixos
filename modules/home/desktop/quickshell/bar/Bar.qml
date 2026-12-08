@@ -29,7 +29,7 @@ Item {
         readonly property color alert: "#f38ba8"    // red
     }
 
-    readonly property string monoFont: "FiraCode Nerd Font"
+    readonly property string monoFont: "@monoFont@"
 
     Rectangle {
         anchors.fill: parent
@@ -128,6 +128,26 @@ Item {
     PwObjectTracker { objects: [root.sink] }
     readonly property real volume: root.sink?.audio?.volume ?? 0
     readonly property bool muted: root.sink?.audio?.muted ?? false
+
+    // What the sound is going through, from the sink's PipeWire properties:
+    // bluetooth (bluez), wired (a headphone/headset jack or a USB DAC),
+    // hdmi, or the built-in speakers.
+    readonly property string output: {
+        const s = root.sink;
+        if (!s) return "speaker";
+        const p = s.properties ?? {};
+        const desc = [s.name, s.description, p["device.profile.description"], p["device.form-factor"]].join(" ");
+        if (p["device.api"] === "bluez5" || (s.name ?? "").startsWith("bluez_output")) return "bluetooth";
+        if (/hdmi|displayport/i.test(desc)) return "hdmi";
+        if (/head(phone|set)|earbud|hands-?free/i.test(desc) || p["device.bus"] === "usb") return "wired";
+        return "speaker";
+    }
+    readonly property var outputGlyphs: ({
+        speaker: "󰕾",
+        wired: "󰋋",
+        bluetooth: "󰂯",
+        hdmi: "󰍹",
+    })
 
     readonly property var wifiNet: {
         for (const d of Networking.devices.values)
@@ -306,6 +326,8 @@ Item {
         property string label
         property color tone: colors.accent
         property bool off: false
+        // the narrow battery glyph is already centred across; the rest sit left
+        property real glyphNudgeX: 1
         property real shown: off ? 0 : Math.max(0, Math.min(1, value))
         Behavior on shown { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
         spacing: 9
@@ -314,7 +336,7 @@ Item {
         // version of the lockscreen dial and launcher ring
         Item {
             anchors.verticalCenter: parent.verticalCenter
-            width: 24; height: 24
+            width: 28; height: 28
 
             Shape {
                 anchors.fill: parent
@@ -323,27 +345,34 @@ Item {
                     strokeColor: Qt.rgba(colors.mist.r, colors.mist.g, colors.mist.b, 0.16)
                     strokeWidth: 2
                     fillColor: "transparent"
-                    PathAngleArc { centerX: 12; centerY: 12; radiusX: 10.5; radiusY: 10.5; startAngle: 0; sweepAngle: 360 }
+                    PathAngleArc { centerX: 14; centerY: 14; radiusX: 12.5; radiusY: 12.5; startAngle: 0; sweepAngle: 360 }
                 }
                 ShapePath {
                     strokeColor: meter.tone
                     strokeWidth: 2
                     fillColor: "transparent"
                     capStyle: ShapePath.RoundCap
-                    PathAngleArc { centerX: 12; centerY: 12; radiusX: 10.5; radiusY: 10.5; startAngle: -90; sweepAngle: 360 * meter.shown }
+                    PathAngleArc { centerX: 14; centerY: 14; radiusX: 12.5; radiusY: 12.5; startAngle: -90; sweepAngle: 360 * meter.shown }
                 }
             }
             Text {
                 anchors.centerIn: parent
+                // the icon glyphs sit a pixel up and left of their box's
+                // centre; nudge them onto the middle of the ring
+                anchors.horizontalCenterOffset: meter.glyphNudgeX
+                anchors.verticalCenterOffset: 1
                 color: meter.off ? colors.dim : meter.tone
                 font.family: root.monoFont
-                font.pixelSize: 11
+                font.pixelSize: 14
                 text: meter.glyph
             }
         }
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
+            // the font's box reserves room for descenders, so centring the box
+            // leaves the digits sitting a pixel high; nudge them onto the line
+            anchors.verticalCenterOffset: 1
             color: meter.off ? colors.dim : colors.fog
             font.family: root.monoFont
             font.pixelSize: 14
@@ -359,7 +388,9 @@ Item {
 
         Meter {
             visible: root.sink !== null
-            glyph: root.muted ? "󰝟" : "󰕾"
+            // the icon names the output; muting greys the ring and says so,
+            // and on the speakers swaps in the crossed-out speaker
+            glyph: root.muted && root.output === "speaker" ? "󰝟" : root.outputGlyphs[root.output]
             value: Math.min(root.volume, 1)
             off: root.muted
             tone: root.volume > 1 ? colors.warn : colors.accent
@@ -374,6 +405,7 @@ Item {
         }
 
         Meter {
+            glyphNudgeX: 0
             visible: root.battery >= 0
             glyph: root.charging ? "󰂄" : "󰁹"
             value: root.battery / 100

@@ -7,11 +7,11 @@ in
     enable = true;
     settings = {
       font = {
-        normal.family = "FiraCode Nerd Font";
-        bold.family = "FiraCode Nerd Font";
-        italic.family = "FiraCode Nerd Font";
+        normal.family = p.fonts.mono;
+        bold.family = p.fonts.mono;
+        italic.family = p.fonts.mono;
 
-        size = lib.mkForce 16;
+        size = lib.mkForce 15;
         offset = {
           x = 0;
           y = 0;

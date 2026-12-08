@@ -27,11 +27,11 @@ Item {
         readonly property color tint: Qt.rgba(accent.r, accent.g, accent.b, 0.18)
     }
 
-    readonly property string monoFont: "FiraCode Nerd Font"
+    readonly property string monoFont: "@monoFont@"
     // icon treatment: "mono" tints every icon into the palette; "focus" does
     // the same but lets the selected app keep its own colours
     readonly property string iconStyle: Quickshell.env("LAUNCHER_ICONS") || "mono"
-    readonly property string displayFont: "Noto Sans"
+    readonly property string displayFont: "@sansFont@"
 
     // niri clips the blur and shadow to a circle of this size (niri.nix)
     implicitWidth: 480
