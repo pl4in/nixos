@@ -1,4 +1,5 @@
-{ pkgs, ... }: {
+{
+
   programs.nixvim = {
     enable = true;
 
@@ -8,6 +9,8 @@
     vimAlias = true;
 
     plugins.lz-n.enable = true;
+
+    luaLoader.enable = true;
 
     performance = {
       byteCompileLua = {
@@ -19,15 +22,7 @@
         plugins = true;
       };
 
-      combinePlugins = {
-        enable = true;
-        standalonePlugins = with pkgs; [
-          vimPlugins.auto-pairs
-          vimPlugins.rainbow
-          vimPlugins.cmp-under-comparator
-          vimPlugins.vim-commentary
-        ];
-      };
+      combinePlugins.enable = true;
     };
 
     clipboard.providers.wl-copy.enable = true;

@@ -6,11 +6,12 @@
         flavour = "mocha";
         transparent_background = true;
         integrations = {
-          cmp = true;
-          gitsigns = true;
-          nvimtree = true;
-          treesitter = true;
-        };
+          blink_cmp = true;
+          mini.enabled = true;
+          noice = true;
+          rainbow_delimiters = true;
+          telescope.enabled = true;
+          treesitter = true;        };
       };
     };
   };

@@ -1,51 +1,22 @@
 {
+  config,
+  osConfig,
+  pkgs,
+  ...
+}:
+let
+  flake = ''(builtins.getFlake "${config.home.homeDirectory}/nixos")'';
+  host = osConfig.networking.hostName;
+in
+{
   programs.nixvim = {
-    diagnostic.settings = {
-      virtual_text = {
-        prefix = "●";
-      };
+    diagnostic.settings.virtual_text.prefix = "●";
 
-      float = {
-        border = [
-          [
-            "╭"
-            "FloatBorder"
-          ]
-          [
-            "─"
-            "FloatBorder"
-          ]
-          [
-            "╮"
-            "FloatBorder"
-          ]
-          [
-            "│"
-            "FloatBorder"
-          ]
-          [
-            "╯"
-            "FloatBorder"
-          ]
-          [
-            "─"
-            "FloatBorder"
-          ]
-          [
-            "╰"
-            "FloatBorder"
-          ]
-          [
-            "│"
-            "FloatBorder"
-          ]
-        ];
-      };
-    };
+    lsp.inlayHints.enable = true;
 
-    plugins.rustaceanvim = {
-      enable = true;
-    };
+    plugins.rustaceanvim.enable = true;
+
+    plugins.lazydev.enable = true;
 
     plugins.lsp = {
       enable = true;
@@ -59,16 +30,23 @@
         clangd.enable = true;
         pyright.enable = true;
         lua_ls.enable = true;
-        nixd.enable = true;
+        nixd = {
+          enable = true;
+          settings = {
+            nixpkgs.expr = "import ${flake}.inputs.nixpkgs { }";
+            formatting.command = [ "${pkgs.nixfmt}/bin/nixfmt" ];
+            options = {
+              nixos.expr = "${flake}.nixosConfigurations.${host}.options";
+              home_manager.expr = "${flake}.nixosConfigurations.${host}.options.home-manager.users.type.getSubOptions [ ]";
+            };
+          };
+        };
       };
 
-      keymaps = {
-        lspBuf = {
-          gd = "definition";
-          gD = "declaration";
-          K = "hover";
-          gi = "implementation";
-        };
+      # K, grn, gra, grr, gri, gO are Neovim defaults
+      keymaps.lspBuf = {
+        gd = "definition";
+        gD = "declaration";
       };
     };
 

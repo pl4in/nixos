@@ -9,7 +9,7 @@
     ./telescope.nix
     ./lsp.nix
     ./conform.nix
-    ./misc.nix
+    ./editing.nix
     ./noice.nix
     ./blink.nix
   ];
