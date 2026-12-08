@@ -21,8 +21,8 @@
       "@" = "history";
       "cat" = "bat";
       "ff" = "fastfetch";
-      "nrs" = "nixos-rebuild switch --sudo";
-      "nrb" = "nixos-rebuild boot --sudo";
+      "nrs" = "nh os switch";
+      "nrb" = "nh os boot";
     };
 
     historySubstringSearch = {
