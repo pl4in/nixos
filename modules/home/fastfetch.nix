@@ -1,48 +1,68 @@
-{ ... }: {
+{ palette, ... }:
+let
+  p = palette;
+in
+{
   programs.fastfetch = {
     enable = true;
     settings = {
       logo = {
         source = "nixos_small";
+        # the logo is drawn with six colour slots; alternate the accent
+        # with a muted grey so it reads as one two-tone mark
+        color = {
+          "1" = p.accent;
+          "2" = p.overlay0;
+          "3" = p.accent;
+          "4" = p.overlay0;
+          "5" = p.accent;
+          "6" = p.overlay0;
+        };
+        padding.right = 2;
       };
 
       display = {
         separator = "  ";
+        color = {
+          keys = p.accent;
+          output = p.subtext1;
+        };
       };
 
       modules = [
-        "title"
+        {
+          type = "title";
+          color = {
+            user = p.accent;
+            at = p.overlay0;
+            host = p.text;
+          };
+        }
         {
           type = "os";
           key = "os    ";
-          keyColor = "red";
         }
         {
           type = "kernel";
           key = "kernel";
-          keyColor = "green";
         }
         {
           type = "packages";
           key = "pkgs  ";
-          keyColor = "blue";
         }
         {
           type = "uptime";
           format = "{?days}{days}d {?}{hours}h {minutes}m";
           key = "uptime";
-          keyColor = "magenta";
         }
         {
           type = "memory";
           key = "memory";
-          keyColor = "cyan";
         }
         {
           type = "disk";
           folders = "/";
           key = "disk  ";
-          keyColor = "yellow";
         }
       ];
     };

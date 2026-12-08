@@ -13,43 +13,62 @@ Item {
     // ------------------------------------------------------------
     // Design tokens
     // ------------------------------------------------------------
-    // Catppuccin Mocha, matching the rest of the system. `accent` (blue) is
-    // the one color reused system-wide -- niri's focus ring, waybar's
-    // active workspace, and here -- so the lock screen reads as part of
-    // the same system rather than a one-off.
+    // Catppuccin Mocha, matching the rest of the system. `accent` is the
+    // one color reused system-wide -- niri's focus ring, the bar, the launcher and
+    // here. It's filled in from modules/home/palette.nix by package.nix.
+    // (Named `colors`, not `palette`: every Item already has a built-in
+    // `palette` property, which shadows an id of that name in delegates.)
     QtObject {
-        id: palette
+        id: colors
         readonly property color ink: "#11111b"      // crust
+        readonly property color field: "#73181825"  // mantle @ 45%
+        readonly property color edge: "#33cdd6f4"   // text @ 20%, catches light
         readonly property color mist: "#cdd6f4"     // text
         readonly property color fog: "#a6adc8"      // subtext0
-        readonly property color wire: "#33585b70"   // surface2 @ ~20%
-        readonly property color accent: "#89b4fa"   // blue
+        readonly property color dim: "#7f849c"      // overlay1
+        readonly property color wire: "#59585b70"   // surface2 @ 35%
+        readonly property color accent: "@accent@"  // palette.accent
         readonly property color alert: "#f38ba8"    // red
     }
 
-    readonly property string monoFont: "FiraCode"
-    readonly property string sansFont: "FiraCode"
+    readonly property string monoFont: "FiraCode Nerd Font"
+    readonly property string displayFont: "Noto Sans"
 
     // ------------------------------------------------------------
-    // Background: a screenshot taken (via grim, in shell.qml) *before*
-    // the lock engaged, so there's no race between "capture the desktop"
-    // and "the lock surface has already replaced it."
+    // Background: the wallpaper wpaperd is showing on this output, frosted
+    // -- the same glass the terminal, bar and launcher sit on. Falls back to
+    // the screenshot shell.qml took before locking (e.g. if wpaperd isn't
+    // running).
     // ------------------------------------------------------------
     required property string backgroundSource
+    property string wallpaperPath: ""
+
+    Process {
+        command: ["@wpaperctl@", "get-wallpaper", root.screen?.name ?? ""]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const path = this.text.trim();
+                if (path.startsWith("/")) root.wallpaperPath = path;
+            }
+        }
+    }
+
+    readonly property string effectiveSource: root.wallpaperPath !== ""
+        ? "file://" + root.wallpaperPath
+        : root.backgroundSource
 
     Image {
         id: wallpaperShot
         anchors.fill: parent
-        source: root.backgroundSource
+        source: root.effectiveSource
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
-        // No `cache: false` here (unlike the first attempt at this) --
-        // each lock is a fresh process with a freshly-captured
-        // screenshot, so there's no stale-content risk from caching, and
-        // caching means the scenegraph doesn't need to re-read this file
-        // from disk if the GPU texture gets invalidated (e.g. across a
-        // suspend/resume cycle), which was intermittently racing with
-        // something and throwing decode errors on wake.
+        // never shown directly: the screenshot fallback must not be readable
+        visible: false
+        // Caching is fine: each lock is a fresh process, and it means the
+        // scenegraph doesn't need to re-read this file from disk if the GPU
+        // texture gets invalidated (e.g. across a suspend/resume cycle).
 
         // Cheap safety net: if a decode ever does fail transiently,
         // retry once after a beat rather than leaving a blank background.
@@ -65,154 +84,249 @@ Item {
             interval: 150
             onTriggered: {
                 wallpaperShot.source = "";
-                wallpaperShot.source = root.backgroundSource;
+                wallpaperShot.source = root.effectiveSource;
             }
         }
     }
 
-    MultiEffect {
-    anchors.fill: parent
-
-    source: wallpaperShot
-    visible: wallpaperShot.status === Image.Ready
-
-    blurEnabled: true
-
-    // 0–1 in Qt6 instead of a large pixel radius.
-    blurMax: 64
-    blur: 1.0
-}
-
-    // Flat scrim for legibility everywhere...
     Rectangle {
         anchors.fill: parent
-        color: palette.ink
-        opacity: wallpaperShot.status === Image.Ready ? 0.4 : 1.0
-        Behavior on opacity { NumberAnimation { duration: 250 } }
+        color: colors.ink
     }
 
-    // ------------------------------------------------------------
-    // Hostname (for the prompt line) -- read directly from
-    // /etc/hostname rather than shelling out to a `hostname` binary,
-    // which isn't guaranteed to exist.
-    // ------------------------------------------------------------
-    readonly property string hostname: hostnameFile.text().trim()
-    FileView {
-        id: hostnameFile
-        path: "/etc/hostname"
-        blockLoading: true
+    // Frosted background: blurred enough that nothing behind the lock
+    // (wallpaper, or the desktop screenshot fallback) is readable.
+    MultiEffect {
+        anchors.fill: parent
+        source: wallpaperShot
+        visible: wallpaperShot.status === Image.Ready
+        autoPaddingEnabled: false
+        blurEnabled: true
+        blurMax: 64
+        blur: 1.0
+        blurMultiplier: 0.5
     }
 
-    // ------------------------------------------------------------
-    // The whole composition, animated in as one deliberate moment
-    // rather than piece by piece.
-    // ------------------------------------------------------------
-    Column {
-        id: composition
-        anchors.centerIn: parent
-        anchors.verticalCenterOffset: -parent.height * 0.04
-        spacing: 28
+    Rectangle {
+        anchors.fill: parent
+        color: colors.ink
+        opacity: 0.3
+    }
 
+    property var now: new Date()
+    Timer { interval: 1000; running: true; repeat: true; onTriggered: root.now = new Date() }
+
+    // ------------------------------------------------------------
+    // Off-centre composition across the whole screen: a huge dial whose
+    // ring runs off the right edge, the time anchored bottom-left with the
+    // prompt under it, and the middle left empty.
+    // ------------------------------------------------------------
+    Item {
+        id: stage
+        anchors.fill: parent
+        clip: true
         opacity: 0
-        property real entranceOffset: 16
-        transform: Translate { y: composition.entranceOffset }
 
-        Component.onCompleted: entrance.start()
-        ParallelAnimation {
-            id: entrance
-            NumberAnimation { target: composition; property: "opacity"; to: 1; duration: 550; easing.type: Easing.OutCubic }
-            NumberAnimation { target: composition; property: "entranceOffset"; to: 0; duration: 550; easing.type: Easing.OutCubic }
+        readonly property real margin: Math.round(root.height * 0.09)
+
+        // -- The dial: 60 ticks that fill with the accent as the minute
+        //    goes by. Centred past the right third, so only an arc shows.
+        Item {
+            id: dial
+            width: Math.round(root.height * 1.16)
+            height: width
+            x: Math.round(root.width * 0.80 - width / 2)
+            y: Math.round((root.height - height) / 2)
+
+            readonly property int second: root.now.getSeconds()
+
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: colors.accent
+                shadowBlur: 0.6
+                shadowOpacity: 0.45
+                shadowHorizontalOffset: 0
+                shadowVerticalOffset: 0
+            }
+
+            Repeater {
+                model: 60
+                Rectangle {
+                    required property int index
+                    readonly property bool major: index % 5 === 0
+                    readonly property bool lit: index <= dial.second
+
+                    width: major ? 5 : 3
+                    height: major ? 44 : 22
+                    radius: width / 2
+                    x: (dial.width - width) / 2
+                    y: major ? 0 : 11
+                    color: lit ? colors.accent : colors.mist
+                    opacity: lit ? 1.0 : (major ? 0.32 : 0.16)
+                    Behavior on color { ColorAnimation { duration: 300 } }
+                    Behavior on opacity { NumberAnimation { duration: 300 } }
+
+                    transform: Rotation {
+                        origin.x: width / 2
+                        origin.y: dial.height / 2 - y
+                        angle: index * 6
+                    }
+                }
+            }
         }
 
-        // -- Readout: clock + date --------------------------------
+        // -- Header, top-left: who/where and a quiet status line ---------
         Column {
-            anchors.horizontalCenter: parent.horizontalCenter
+            x: stage.margin
+            y: stage.margin * 0.8
             spacing: 6
 
-            property var now: new Date()
-            Timer { interval: 1000; running: true; repeat: true; onTriggered: parent.now = new Date() }
+            Text {
+                renderType: Text.NativeRendering
+                color: colors.accent
+                font.family: root.monoFont
+                font.pixelSize: 12
+                font.letterSpacing: 4
+                leftPadding: 2
+                text: "\u{F033E}  LOCKED"
+            }
 
             Text {
-                anchors.horizontalCenter: parent.horizontalCenter
                 renderType: Text.NativeRendering
-                color: palette.mist
-                font.family: root.monoFont
-                font.pixelSize: 92
+                color: colors.mist
+                font.family: root.displayFont
+                font.pixelSize: 36
                 font.weight: Font.Light
+                textFormat: Text.StyledText
+                text: `${Quickshell.env("USER") ?? ""}<font color="${colors.accent}">@</font>${root.hostname}`
+            }
+
+            Text {
+                renderType: Text.NativeRendering
+                color: colors.dim
+                font.family: root.monoFont
+                font.pixelSize: 13
+                font.letterSpacing: 1
+                leftPadding: 2
                 text: {
-                    const h = parent.now.getHours().toString().padStart(2, "0");
-                    const m = parent.now.getMinutes().toString().padStart(2, "0");
+                    const parts = [];
+                    if (root.battery >= 0)
+                        parts.push(`${root.charging ? "\u{F0084}" : "\u{F0079}"} ${root.battery}%`);
+                    if (root.uptime !== "") parts.push(`up ${root.uptime}`);
+                    return parts.join("   ");
+                }
+            }
+        }
+
+        // -- Time, date and prompt, anchored bottom-left ----------------
+        Column {
+            x: stage.margin
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: stage.margin
+            spacing: 0
+
+            Text {
+                renderType: Text.NativeRendering
+                color: colors.fog
+                font.family: root.monoFont
+                font.pixelSize: 16
+                font.letterSpacing: 4
+                leftPadding: 6
+                text: root.now.toLocaleDateString(Qt.locale(), "dddd d MMMM").toUpperCase()
+            }
+
+            Text {
+                renderType: Text.NativeRendering
+                color: colors.mist
+                font.family: root.displayFont
+                font.pixelSize: Math.round(root.height * 0.24)
+                font.weight: Font.Light
+                // trim the font's generous ascent so the date sits close
+                topPadding: -Math.round(font.pixelSize * 0.16)
+                bottomPadding: -Math.round(font.pixelSize * 0.06)
+                // pull the big glyphs' side bearing back onto the margin
+                leftPadding: -Math.round(font.pixelSize * 0.04)
+                text: {
+                    const h = root.now.getHours().toString().padStart(2, "0");
+                    const m = root.now.getMinutes().toString().padStart(2, "0");
                     return `${h}:${m}`;
                 }
             }
 
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                renderType: Text.NativeRendering
-                color: palette.fog
-                font.family: root.sansFont
-                font.pixelSize: 14
-                font.letterSpacing: 2
-                text: parent.now.toLocaleDateString(Qt.locale(), "ddd \u00B7 d MMM").toUpperCase()
-            }
-        }
+            Item { width: 1; height: 20 }
 
-        // -- Divider: separates readout from the interactive prompt --
-        Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: 48
-            height: 1
-            color: palette.wire
-        }
+                    // -- Prompt -------------------------------------------
+            Item {
+                id: promptWrap
+                width: 340
+                height: 48
 
-        // -- Prompt row: styled as a real shell prompt ------------
-        Item {
-            id: promptWrap
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: promptRow.width
-            height: promptRow.height + 10
+                property real shake: 0
+                transform: Translate { x: promptWrap.shake }
+                SequentialAnimation {
+                    id: shakeAnim
+                    NumberAnimation { target: promptWrap; property: "shake"; to: -8; duration: 40 }
+                    NumberAnimation { target: promptWrap; property: "shake"; to: 8; duration: 40 }
+                    NumberAnimation { target: promptWrap; property: "shake"; to: -4; duration: 40 }
+                    NumberAnimation { target: promptWrap; property: "shake"; to: 0; duration: 40 }
+                }
 
-            property real shake: 0
-            anchors.horizontalCenterOffset: shake
-            SequentialAnimation {
-                id: shakeAnim
-                NumberAnimation { target: promptWrap; property: "shake"; to: -8; duration: 40 }
-                NumberAnimation { target: promptWrap; property: "shake"; to: 8; duration: 40 }
-                NumberAnimation { target: promptWrap; property: "shake"; to: -4; duration: 40 }
-                NumberAnimation { target: promptWrap; property: "shake"; to: 0; duration: 40 }
-            }
+                readonly property bool failing: root.context.showFailure || root.context.lockedOut
+                readonly property color stateColor: failing ? colors.alert : colors.accent
 
-            Row {
-                id: promptRow
-                spacing: 10
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    renderType: Text.NativeRendering
-                    color: palette.fog
-                    font.family: root.monoFont
-                    font.pixelSize: 17
-                    text: `${Quickshell.env("USER") ?? ""}@${root.hostname}`
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 12
+                    color: colors.field
+                    border.width: 1
+                    border.color: passwordInput.text.length > 0 || promptWrap.failing
+                        ? promptWrap.stateColor : colors.edge
+                    Behavior on border.color { ColorAnimation { duration: 150 } }
                 }
 
                 Text {
+                    id: lockGlyph
+                    anchors.left: parent.left
+                    anchors.leftMargin: 16
                     anchors.verticalCenter: parent.verticalCenter
                     renderType: Text.NativeRendering
-                    color: root.context.showFailure ? palette.alert : palette.accent
+                    color: promptWrap.stateColor
                     font.family: root.monoFont
-                    font.pixelSize: 17
-                    font.bold: true
-                    text: "\u276F"
+                    font.pixelSize: 16
+                    text: "\u{F033E}"
                     Behavior on color { ColorAnimation { duration: 150 } }
+                }
+
+                Text {
+                    anchors.left: lockGlyph.right
+                    anchors.leftMargin: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: passwordInput.text.length === 0
+                    renderType: Text.NativeRendering
+                    color: promptWrap.failing ? colors.alert : colors.dim
+                    font.family: root.monoFont
+                    font.pixelSize: 14
+                    text: {
+                        if (root.context.lockedOut)
+                            return `wait ${root.context.lockoutSeconds}s`;
+                        if (root.context.showFailure)
+                            return "wrong password";
+                        return "password";
+                    }
                 }
 
                 TextInput {
                     id: passwordInput
+                    anchors.left: lockGlyph.right
+                    anchors.leftMargin: 12
+                    anchors.right: spinner.left
+                    anchors.rightMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 220
-                    color: palette.mist
+                    color: colors.mist
                     font.family: root.monoFont
-                    font.pixelSize: 17
+                    font.pixelSize: 14
+                    font.letterSpacing: 3
                     echoMode: TextInput.Password
                     passwordCharacter: "\u2022"
                     clip: true
@@ -221,12 +335,14 @@ Item {
                     enabled: !root.context.unlockInProgress && !root.context.lockedOut
                     inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
 
-                    // Block cursor instead of the default thin caret --
-                    // reads as a terminal prompt, not a form field.
+                    // thin accent caret, only once something is typed, so
+                    // the placeholder reads cleanly when empty
                     cursorDelegate: Rectangle {
-                        width: 9
-                        height: passwordInput.font.pixelSize + 2
-                        color: palette.accent
+                        width: 2
+                        height: passwordInput.font.pixelSize + 4
+                        radius: 1
+                        color: colors.accent
+                        visible: passwordInput.text.length > 0
                         SequentialAnimation on opacity {
                             loops: Animation.Infinite
                             running: passwordInput.activeFocus
@@ -244,21 +360,29 @@ Item {
                             if (passwordInput.text !== root.context.currentText)
                                 passwordInput.text = root.context.currentText;
                         }
+                        function onShowFailureChanged() {
+                            if (root.context.showFailure) shakeAnim.start();
+                        }
                     }
                 }
 
-                // Braille-dot spinner while PAM is checking, instead of a
-                // generic widget spinner.
+                // Braille-dot spinner while PAM is checking; an enter
+                // hint once something is typed.
                 Text {
+                    id: spinner
+                    anchors.right: parent.right
+                    anchors.rightMargin: 16
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: root.context.unlockInProgress
-                    color: palette.accent
+                    renderType: Text.NativeRendering
+                    color: root.context.unlockInProgress ? colors.accent : colors.dim
+                    opacity: root.context.unlockInProgress || passwordInput.text.length > 0 ? 1 : 0
                     font.family: root.monoFont
-                    font.pixelSize: 17
+                    font.pixelSize: 14
+                    Behavior on opacity { NumberAnimation { duration: 150 } }
 
                     property var frames: ["\u280B","\u2819","\u2839","\u2838","\u283C","\u2834","\u2826","\u2827","\u2807","\u280F"]
                     property int frame: 0
-                    text: frames[frame]
+                    text: root.context.unlockInProgress ? frames[frame] : "\u{F0311}"
                     Timer {
                         interval: 80
                         running: root.context.unlockInProgress
@@ -267,44 +391,56 @@ Item {
                     }
                 }
             }
-
-            // Baseline rule under the prompt -- the "input field" reads
-            // as a line, not a boxed pill.
-            Rectangle {
-                anchors.top: promptRow.bottom
-                anchors.topMargin: 8
-                anchors.left: promptRow.left
-                width: promptRow.width
-                height: 1
-                color: passwordInput.activeFocus
-                    ? (root.context.showFailure ? palette.alert : palette.accent)
-                    : palette.wire
-                Behavior on color { ColorAnimation { duration: 150 } }
-            }
         }
+    }
 
-        // -- Status line: always present, content/color changes ---
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            renderType: Text.NativeRendering
-            font.family: root.monoFont
-            font.pixelSize: 12
-            font.letterSpacing: 1
-            color: root.context.lockedOut || root.context.showFailure ? palette.alert : palette.fog
-            text: {
-                if (root.context.lockedOut)
-                    return `TOO MANY ATTEMPTS \u2014 RETRY IN ${root.context.lockoutSeconds}S`;
-                if (root.context.showFailure)
-                    return "INCORRECT PASSWORD";
-                return "RETURN TO UNLOCK";
-            }
+    // Battery for the header, read from sysfs like the bar does (no UPower
+    // daemon needed). Stays hidden (-1) on machines without BAT0.
+    property int battery: -1
+    property bool charging: false
+    FileView {
+        id: batCapacity
+        path: "/sys/class/power_supply/BAT0/capacity"
+        onLoaded: root.battery = parseInt(this.text().trim())
+    }
+    FileView {
+        id: batStatus
+        path: "/sys/class/power_supply/BAT0/status"
+        onLoaded: root.charging = this.text().trim() === "Charging"
+    }
+    Timer {
+        interval: 30000; running: true; repeat: true
+        onTriggered: { batCapacity.reload(); batStatus.reload(); }
+    }
 
-            property bool wasFailure: false
-            onTextChanged: {
-                if (root.context.showFailure && !wasFailure) shakeAnim.start();
-                wasFailure = root.context.showFailure;
-            }
+    // Uptime for the header, from /proc/uptime (seconds since boot).
+    property string uptime: ""
+    FileView {
+        id: uptimeFile
+        path: "/proc/uptime"
+        onLoaded: {
+            const s = Math.floor(parseFloat(this.text().split(" ")[0]));
+            const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+            root.uptime = d > 0 ? `${d}d ${h}h` : (h > 0 ? `${h}h ${m}m` : `${m}m`);
         }
+    }
+    Timer { interval: 60000; running: true; repeat: true; onTriggered: uptimeFile.reload() }
+
+    // Hostname for the header -- read directly from /etc/hostname rather
+    // than shelling out to a `hostname` binary, which isn't guaranteed to
+    // exist.
+    readonly property string hostname: hostnameFile.text().trim()
+    FileView {
+        id: hostnameFile
+        path: "/etc/hostname"
+        blockLoading: true
+    }
+
+    // Everything fades in as one deliberate moment.
+    NumberAnimation {
+        running: true
+        target: stage; property: "opacity"; to: 1
+        duration: 550; easing.type: Easing.OutCubic
     }
 
     Component.onCompleted: passwordInput.forceActiveFocus()

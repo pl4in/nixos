@@ -1,5 +1,6 @@
 { ... }: {
   imports = [
+    ./palette.nix
     ./git.nix
     ./desktop
     ./neovim

@@ -1,0 +1,369 @@
+import QtQuick
+import QtQuick.Shapes
+import Quickshell
+import Quickshell.Io
+import Quickshell.Networking
+import Quickshell.Services.Pipewire
+
+// An instrument-panel bar in the same motif as the lockscreen dial and the
+// launcher ring: workspaces are ticks with a sliding marker, the hour fills
+// a strip of 60 ticks around the clock, and volume, wifi and battery are
+// small dials.
+Item {
+    id: root
+
+    property string screenName: ""
+
+    // ------------------------------------------------------------
+    // Design tokens -- Catppuccin Mocha, accent from palette.nix
+    // ------------------------------------------------------------
+    QtObject {
+        id: colors
+        readonly property color glass: "#cc1e1e2e"  // base @ 80%, over blur
+        readonly property color mist: "#cdd6f4"     // text
+        readonly property color fog: "#a6adc8"      // subtext0
+        readonly property color dim: "#7f849c"      // overlay1
+        readonly property color edge: "#33cdd6f4"   // text @ 20%
+        readonly property color accent: "@accent@"  // palette.accent
+        readonly property color warn: "#fab387"     // peach
+        readonly property color alert: "#f38ba8"    // red
+    }
+
+    readonly property string monoFont: "FiraCode Nerd Font"
+
+    Rectangle {
+        anchors.fill: parent
+        radius: 12
+        color: colors.glass
+        border.width: 1
+        border.color: colors.edge
+    }
+
+    // ------------------------------------------------------------
+    // niri: workspaces and the focused window, from its event stream
+    // ------------------------------------------------------------
+    property var workspaces: []
+    property var windows: ({})
+
+    readonly property var myWorkspaces: root.workspaces
+        .filter(w => root.screenName === "" || w.output === root.screenName)
+        .sort((a, b) => a.idx - b.idx)
+    readonly property var focusedWindow: Object.values(root.windows).find(w => w.is_focused) ?? null
+
+    function occupied(wsId) {
+        return Object.values(root.windows).some(w => w.workspace_id === wsId);
+    }
+
+    function handle(ev) {
+        if (ev.WorkspacesChanged) {
+            root.workspaces = ev.WorkspacesChanged.workspaces;
+        } else if (ev.WorkspaceActivated) {
+            const { id, focused } = ev.WorkspaceActivated;
+            const out = root.workspaces.find(w => w.id === id)?.output;
+            root.workspaces = root.workspaces.map(w => Object.assign({}, w, {
+                is_active: w.output === out ? w.id === id : w.is_active,
+                is_focused: focused ? w.id === id : w.is_focused,
+            }));
+        } else if (ev.WorkspaceUrgencyChanged) {
+            const { id, urgent } = ev.WorkspaceUrgencyChanged;
+            root.workspaces = root.workspaces.map(w => w.id === id ? Object.assign({}, w, { is_urgent: urgent }) : w);
+        } else if (ev.WindowsChanged) {
+            const m = {};
+            for (const w of ev.WindowsChanged.windows) m[w.id] = w;
+            root.windows = m;
+        } else if (ev.WindowOpenedOrChanged) {
+            const w = ev.WindowOpenedOrChanged.window;
+            const m = Object.assign({}, root.windows);
+            if (w.is_focused) for (const k in m) m[k] = Object.assign({}, m[k], { is_focused: false });
+            m[w.id] = w;
+            root.windows = m;
+        } else if (ev.WindowClosed) {
+            const m = Object.assign({}, root.windows);
+            delete m[ev.WindowClosed.id];
+            root.windows = m;
+        } else if (ev.WindowFocusChanged) {
+            const id = ev.WindowFocusChanged.id;
+            const m = {};
+            for (const k in root.windows) m[k] = Object.assign({}, root.windows[k], { is_focused: root.windows[k].id === id });
+            root.windows = m;
+        }
+    }
+
+    Process {
+        id: events
+        command: ["@niri@", "msg", "-j", "event-stream"]
+        running: true
+        stdout: SplitParser {
+            onRead: line => { try { root.handle(JSON.parse(line)); } catch (e) {} }
+        }
+        // niri restarted or the stream dropped: reconnect
+        onExited: restart.start()
+    }
+    Timer { id: restart; interval: 1000; onTriggered: events.running = true }
+
+    Process { id: niriAction }
+    function niri(...args) {
+        niriAction.command = ["@niri@", "msg", "action", ...args];
+        niriAction.running = true;
+    }
+
+    Process {
+        id: launcherToggle
+        command: ["@quickshell@", "ipc", "-c", "launcher", "call", "launcher", "toggle"]
+    }
+
+    // ------------------------------------------------------------
+    // Clock, battery, audio, wifi
+    // ------------------------------------------------------------
+    property var now: new Date()
+    Timer { interval: 1000; running: true; repeat: true; onTriggered: root.now = new Date() }
+
+    property int battery: -1
+    property bool charging: false
+    FileView { id: batCap; path: "/sys/class/power_supply/BAT0/capacity"; printErrors: false; onLoaded: root.battery = parseInt(this.text().trim()) }
+    FileView { id: batSt; path: "/sys/class/power_supply/BAT0/status"; printErrors: false; onLoaded: root.charging = this.text().trim() === "Charging" }
+    Timer { interval: 20000; running: true; repeat: true; onTriggered: { batCap.reload(); batSt.reload(); } }
+
+    readonly property var sink: Pipewire.defaultAudioSink
+    PwObjectTracker { objects: [root.sink] }
+    readonly property real volume: root.sink?.audio?.volume ?? 0
+    readonly property bool muted: root.sink?.audio?.muted ?? false
+
+    readonly property var wifiNet: {
+        for (const d of Networking.devices.values)
+            for (const n of (d.networks?.values ?? []))
+                if (n.connected) return n;
+        return null;
+    }
+
+    // ------------------------------------------------------------
+    // Left: logo, workspace ticks, window title
+    // ------------------------------------------------------------
+    Row {
+        anchors.left: parent.left
+        anchors.leftMargin: 16
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 18
+
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            color: colors.accent
+            font.family: root.monoFont
+            font.pixelSize: 20
+            text: ""
+            TapHandler { onTapped: launcherToggle.running = true }
+        }
+
+        Item {
+            id: wsStrip
+            anchors.verticalCenter: parent.verticalCenter
+            readonly property int count: root.myWorkspaces.length
+            readonly property int slot: 16
+            readonly property int activeIndex: Math.max(0, root.myWorkspaces.findIndex(w => w.is_active))
+            width: count * slot
+            height: 26
+
+            // The model is a plain count, so tick items persist across niri
+            // events and their changes can animate instead of being rebuilt.
+            Repeater {
+                model: wsStrip.count
+                Item {
+                    id: ws
+                    required property int index
+                    readonly property var info: root.myWorkspaces[index] ?? null
+                    readonly property bool active: index === wsStrip.activeIndex
+                    readonly property bool busy: info ? root.occupied(info.id) : false
+                    readonly property bool urgent: info?.is_urgent ?? false
+                    x: index * wsStrip.slot
+                    width: wsStrip.slot
+                    height: wsStrip.height
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 3
+                        height: ws.busy || ws.urgent ? 13 : 6
+                        radius: 1.5
+                        color: ws.urgent ? colors.alert : colors.mist
+                        // the sliding marker covers the active slot
+                        opacity: ws.active ? 0 : (ws.urgent ? 1 : (ws.busy ? 0.5 : 0.22))
+                        Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                        Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                    }
+                    TapHandler { onTapped: if (ws.info) root.niri("focus-workspace", String(ws.info.idx)) }
+                }
+            }
+
+            // The active marker slides between slots. Its leading edge moves
+            // faster than its trailing edge, so it stretches into a short pill
+            // in transit and settles back into a tick.
+            Rectangle {
+                id: marker
+                readonly property real target: wsStrip.activeIndex * wsStrip.slot + (wsStrip.slot - 4) / 2
+                property real lead: target
+                property real trail: target
+                Behavior on lead { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                Behavior on trail { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
+
+                readonly property real stretch: Math.abs(lead - trail)
+                x: Math.min(lead, trail)
+                width: 4 + stretch
+                height: 22 - Math.min(10, stretch * 0.4)
+                y: (wsStrip.height - height) / 2
+                radius: 2
+                color: colors.accent
+            }
+        }
+
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, root.width * 0.28)
+            elide: Text.ElideRight
+            color: colors.fog
+            font.family: root.monoFont
+            font.pixelSize: 14
+            text: root.focusedWindow?.title ?? ""
+        }
+    }
+
+    // ------------------------------------------------------------
+    // Centre: the clock, flanked by the hour as 60 ticks that fill up
+    // ------------------------------------------------------------
+    component HourTicks: Row {
+        id: ht
+        property int from: 0
+        property int count: 60
+        property int tickHeight: 4
+        spacing: 2
+        Repeater {
+            model: ht.count
+            Rectangle {
+                required property int index
+                readonly property int minute: ht.from + index
+                readonly property bool lit: minute <= root.now.getMinutes()
+                anchors.bottom: parent.bottom
+                width: 2
+                height: minute % 15 === 0 ? ht.tickHeight + 5 : ht.tickHeight
+                radius: 1
+                color: lit ? colors.accent : colors.mist
+                opacity: lit ? 0.95 : 0.16
+            }
+        }
+    }
+
+    Row {
+        anchors.centerIn: parent
+        spacing: 16
+
+        HourTicks { anchors.verticalCenter: parent.verticalCenter; from: 0; count: 30; tickHeight: 9 }
+
+        Column {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: -1
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                color: colors.mist
+                font.family: root.monoFont
+                font.pixelSize: 16
+                font.weight: Font.Bold
+                text: Qt.formatTime(root.now, "HH:mm")
+            }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                color: colors.dim
+                font.family: root.monoFont
+                font.pixelSize: 9
+                font.letterSpacing: 1.5
+                text: root.now.toLocaleDateString(Qt.locale(), "ddd d MMM").toUpperCase()
+            }
+        }
+
+        HourTicks { anchors.verticalCenter: parent.verticalCenter; from: 30; count: 30; tickHeight: 9 }
+    }
+
+    // ------------------------------------------------------------
+    // Right: 10-tick meters
+    // ------------------------------------------------------------
+    component Meter: Row {
+        id: meter
+        property string glyph
+        property real value: 0          // 0..1
+        property string label
+        property color tone: colors.accent
+        property bool off: false
+        property real shown: off ? 0 : Math.max(0, Math.min(1, value))
+        Behavior on shown { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+        spacing: 9
+
+        // the icon inside a small ring whose arc fills to the level -- a tiny
+        // version of the lockscreen dial and launcher ring
+        Item {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 24; height: 24
+
+            Shape {
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    strokeColor: Qt.rgba(colors.mist.r, colors.mist.g, colors.mist.b, 0.16)
+                    strokeWidth: 2
+                    fillColor: "transparent"
+                    PathAngleArc { centerX: 12; centerY: 12; radiusX: 10.5; radiusY: 10.5; startAngle: 0; sweepAngle: 360 }
+                }
+                ShapePath {
+                    strokeColor: meter.tone
+                    strokeWidth: 2
+                    fillColor: "transparent"
+                    capStyle: ShapePath.RoundCap
+                    PathAngleArc { centerX: 12; centerY: 12; radiusX: 10.5; radiusY: 10.5; startAngle: -90; sweepAngle: 360 * meter.shown }
+                }
+            }
+            Text {
+                anchors.centerIn: parent
+                color: meter.off ? colors.dim : meter.tone
+                font.family: root.monoFont
+                font.pixelSize: 11
+                text: meter.glyph
+            }
+        }
+
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            color: meter.off ? colors.dim : colors.fog
+            font.family: root.monoFont
+            font.pixelSize: 14
+            text: meter.label
+        }
+    }
+
+    Row {
+        anchors.right: parent.right
+        anchors.rightMargin: 18
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 22
+
+        Meter {
+            visible: root.sink !== null
+            glyph: root.muted ? "󰝟" : "󰕾"
+            value: Math.min(root.volume, 1)
+            off: root.muted
+            tone: root.volume > 1 ? colors.warn : colors.accent
+            label: root.muted ? "muted" : Math.round(root.volume * 100) + "%"
+        }
+
+        Meter {
+            glyph: root.wifiNet ? "󰖩" : "󰖪"
+            value: root.wifiNet?.signalStrength ?? 0
+            off: root.wifiNet === null
+            label: root.wifiNet?.name ?? "offline"
+        }
+
+        Meter {
+            visible: root.battery >= 0
+            glyph: root.charging ? "󰂄" : "󰁹"
+            value: root.battery / 100
+            tone: root.charging ? colors.accent
+                : (root.battery <= 15 ? colors.alert : (root.battery <= 30 ? colors.warn : colors.accent))
+            label: root.battery + "%"
+        }
+    }
+}

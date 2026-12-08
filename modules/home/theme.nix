@@ -1,8 +1,20 @@
-{ config, pkgs, ... }: {
+{
+  config,
+  lib,
+  pkgs,
+  palette,
+  ...
+}:
+let
+  accent = palette.accentName;
+  capitalize = s: lib.toUpper (lib.substring 0 1 s) + lib.substring 1 (-1) s;
+in
+{
+  # the cursor follows the accent too
   home.pointerCursor = {
     enable = true;
-    name = "catppuccin-mocha-dark-cursors";
-    package = pkgs.catppuccin-cursors.mochaDark;
+    name = "catppuccin-mocha-${accent}-cursors";
+    package = pkgs.catppuccin-cursors."mocha${capitalize accent}";
     size = 24;
 
     gtk.enable = true;
@@ -11,9 +23,19 @@
 
   gtk = {
     enable = true;
+    iconTheme = {
+      name = "Papirus-Dark";
+      package = pkgs.catppuccin-papirus-folders.override {
+        flavor = "mocha";
+        inherit accent;
+      };
+    };
     theme = {
-      package = pkgs.catppuccin-gtk.override { variant = "mocha"; };
-      name = "catppuccin-mocha-blue-standard";
+      package = pkgs.catppuccin-gtk.override {
+        variant = "mocha";
+        accents = [ accent ];
+      };
+      name = "catppuccin-mocha-${accent}-standard";
     };
 
     gtk3.extraConfig = {
@@ -43,7 +65,7 @@
     libsForQt5.qt5ct
     kdePackages.qt6ct
     (catppuccin-kvantum.override {
-      accent = "blue";
+      inherit accent;
       variant = "mocha";
     })
   ];
@@ -51,6 +73,6 @@
   xdg.configFile."Kvantum/kvantum.kvconfig".source =
     (pkgs.formats.ini { }).generate "kvantum.kvconfig"
       {
-        General.theme = "Catppuccin-Mocha-Blue";
+        General.theme = "Catppuccin-Mocha-${capitalize accent}";
       };
 }

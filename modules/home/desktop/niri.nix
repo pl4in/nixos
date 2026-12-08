@@ -1,4 +1,14 @@
-{ lib, pkgs, ... }: {
+{
+  config,
+  lib,
+  pkgs,
+  palette,
+  ...
+}:
+let
+  p = palette;
+in
+{
   wayland.windowManager.niri = {
     enable = true;
 
@@ -41,7 +51,7 @@
       };
 
       layout = {
-        gaps = 10;
+        gaps = p.gap;
         center-focused-column = "never";
 
         preset-column-widths._children = [
@@ -53,12 +63,38 @@
         default-column-width.proportion = 0.75;
 
         focus-ring = {
-          width = 1.5;
-          # active-color = "#89dceb";
-          # inactive-color = "#505050";
+          width = 2;
+          active-color = p.accent;
+          inactive-color = p.surface0;
+          urgent-color = p.red;
         };
 
         border.off = { };
+
+        shadow = {
+          on = { };
+          softness = 30;
+          spread = 2;
+          offset._props = {
+            x = 0;
+            y = 6;
+          };
+          color = p.alpha p.crust 0.6;
+          inactive-color = p.alpha p.crust 0.35;
+        };
+
+        tab-indicator = {
+          hide-when-single-tab = { };
+          place-within-column = { };
+          width = 4;
+          gap = 6;
+          corner-radius = 4;
+          active-color = p.accent;
+          inactive-color = p.surface1;
+          urgent-color = p.red;
+        };
+
+        insert-hint.color = p.alpha p.accent 0.35;
 
         background-color = "transparent";
       };
@@ -69,13 +105,103 @@
         "rfkill block bluetooth"
       ];
 
+      # frosted surfaces only ever blur the wallpaper (xray), which is cheap
+      blur = {
+        passes = 3;
+        offset = 4;
+        noise = 0.03;
+        saturation = 1.2;
+      };
+
       prefer-no-csd = { };
 
       hotkey-overlay.skip-at-startup = { };
 
+      # shown behind workspaces in the overview until the blurred
+      # wallpaper from wpaperd.nix is up
+      overview.backdrop-color = p.crust;
+
       screenshot-path = null;
 
-      animations.slowdown = 1.0;
+      # Quick and physical: nothing runs much past a third of a second. Moves
+      # use springs with a hint of underdamping so they settle with a small
+      # overshoot instead of stopping dead; resizes stay critically damped
+      # (a bouncing window size looks glitchy, and niri syncs moves to it).
+      animations =
+        let
+          spring = damping-ratio: stiffness: {
+            spring._props = {
+              inherit damping-ratio stiffness;
+              epsilon = 0.0001;
+            };
+          };
+        in
+        {
+          workspace-switch = spring 0.72 600;
+          horizontal-view-movement = spring 0.78 600;
+          window-movement = spring 0.72 650;
+          window-resize = spring 1.0 800;
+          overview-open-close = spring 0.75 550;
+
+          # materialise: lift into place from smaller, with a soft
+          # accent rim that fades as the window settles
+          window-open = {
+            duration-ms = 320;
+            curve._args = [
+              "cubic-bezier"
+              0.22
+              1.0
+              0.36
+              1.0
+            ];
+            custom-shader = ''
+              vec4 open_color(vec3 coords_geo, vec3 size_geo) {
+                  float p = niri_clamped_progress;
+
+                  // scale up from 88% and rise 40px into place
+                  float scale = mix(0.88, 1.0, p);
+                  vec2 lift = vec2(0.0, (1.0 - p) * 40.0 / size_geo.y);
+                  vec2 uv = (coords_geo.xy - vec2(0.5) - lift) / scale + vec2(0.5);
+                  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0)
+                      return vec4(0.0);
+
+                  vec3 coords_tex = niri_geo_to_tex * vec3(uv, 1.0);
+                  vec4 color = texture2D(niri_tex, coords_tex.st);
+
+                  // accent rim: brightest at the edge, gone by the end
+                  vec2 px = min(uv, 1.0 - uv) * size_geo.xy;
+                  float edge = 1.0 - smoothstep(0.0, 18.0, min(px.x, px.y));
+                  float glow = edge * (1.0 - p) * 0.85;
+                  color.rgb = mix(color.rgb, ${p.glsl p.accent} * color.a, glow);
+
+                  return color * smoothstep(0.0, 0.4, p);
+              }
+            '';
+          };
+
+          # sink away: drop 30px and shrink as it fades, quicker than
+          # opening so closing never feels sluggish
+          window-close = {
+            duration-ms = 220;
+            curve = "ease-out-quad";
+            custom-shader = ''
+              vec4 close_color(vec3 coords_geo, vec3 size_geo) {
+                  float p = niri_clamped_progress;
+
+                  float scale = mix(1.0, 0.9, p);
+                  vec2 drop = vec2(0.0, p * 30.0 / size_geo.y);
+                  vec2 uv = (coords_geo.xy - vec2(0.5) - drop) / scale + vec2(0.5);
+                  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0)
+                      return vec4(0.0);
+
+                  vec3 coords_tex = niri_geo_to_tex * vec3(uv, 1.0);
+                  vec4 color = texture2D(niri_tex, coords_tex.st);
+
+                  return color * (1.0 - p);
+              }
+            '';
+          };
+        };
 
       gestures.hot-corners.off = { };
 
@@ -95,14 +221,41 @@
           window-rule = {
             match._props.app-id = "Alacritty";
             open-on-workspace = "terminal";
+            background-effect.blur = true;
+          };
+        }
+
+        {
+          layer-rule = {
+            match._props.namespace = "^bar$";
+            background-effect.blur = true;
+            geometry-corner-radius = p.radius * 1.0;
+            shadow.on = { };
+          };
+        }
+
+        {
+          layer-rule = {
+            # the quickshell launcher: true blur of whatever is behind it
+            # (not xray, which would only show the wallpaper)
+            match._props.namespace = "^launcher$";
+            background-effect = {
+              blur = true;
+              xray = false;
+            };
+            # the launcher is a 480px disc
+            geometry-corner-radius = 240.0;
+            shadow.on = { };
           };
         }
 
         {
           window-rule = {
-            geometry-corner-radius = 5.0;
+            geometry-corner-radius = p.radius * 1.0;
             clip-to-geometry = true;
             open-maximized = false;
+            # keep the focus ring from bleeding through translucent windows
+            draw-border-with-background = false;
           };
         }
 
@@ -123,9 +276,13 @@
           "Mod+Shift+Slash".show-hotkey-overlay = { };
           "Mod+T".spawn = [ "alacritty" ];
           "Mod+D".spawn = [
-            "rofi"
-            "-show"
-            "drun"
+            (lib.getExe config.programs.quickshell.package)
+            "ipc"
+            "-c"
+            "launcher"
+            "call"
+            "launcher"
+            "toggle"
           ];
           "XF86AudioRaiseVolume" = {
             _props.allow-when-locked = true;
@@ -222,6 +379,10 @@
           "Mod+V".toggle-window-floating = { };
           "Mod+Shift+V".switch-focus-between-floating-and-tiling = { };
           "Mod+W".toggle-column-tabbed-display = { };
+          "Mod+Shift+W".spawn = [
+            (lib.getExe' pkgs.wpaperd "wpaperctl")
+            "next-wallpaper"
+          ];
           "Print".screenshot = { };
           "Ctrl+Print".screenshot-screen = { };
           "Alt+Print".screenshot-window = { };

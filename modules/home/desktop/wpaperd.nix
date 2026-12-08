@@ -22,6 +22,11 @@
           mode = "center";
           sorting = "random";
           queue-size = 50;
+
+          # the old wallpaper blurs out as the new one comes into focus --
+          # the frosted-glass idea, applied to the wallpaper itself
+          transition-time = 1200;
+          transition.linear-blur.intensity = 0.12;
         };
 
         any = {

@@ -1,4 +1,8 @@
-{ lib, ... }: {
+{ lib, palette, ... }:
+let
+  p = palette;
+in
+{
   programs.alacritty = {
     enable = true;
     settings = {
@@ -18,48 +22,51 @@
         dynamic_padding = true;
 
         padding = {
-          x = 0;
-          y = 0;
+          x = 16;
+          y = 12;
         };
+
+        # niri blurs the wallpaper behind it (see niri.nix)
+        opacity = 0.88;
       };
 
       colors = {
         primary = {
-          background = "#1e1e2e";
-          bright_foreground = "#b4befe";
-          foreground = "#cdd6f4";
+          background = p.base;
+          foreground = p.text;
+          bright_foreground = p.lavender;
         };
 
         cursor = {
-          cursor = "#cdd6f4";
-          text = "#1e1e2e";
+          cursor = p.rosewater;
+          text = p.base;
         };
 
         normal = {
-          black = "#1e1e2e";
-          blue = "#89b4fa";
-          cyan = "#94e2d5";
-          green = "#a6e3a1";
-          magenta = "#cba6f7";
-          red = "#f38ba8";
-          white = "#cdd6f4";
-          yellow = "#f9e2af";
+          black = p.surface1;
+          red = p.red;
+          green = p.green;
+          yellow = p.yellow;
+          blue = p.blue;
+          magenta = p.mauve;
+          cyan = p.teal;
+          white = p.subtext1;
         };
 
         bright = {
-          black = "#6c7086";
-          blue = "#89b4fa";
-          cyan = "#94e2d5";
-          green = "#a6e3a1";
-          magenta = "#cba6f7";
-          red = "#f38ba8";
-          white = "#b4befe";
-          yellow = "#f9e2af";
+          black = p.surface2;
+          red = p.red;
+          green = p.green;
+          yellow = p.yellow;
+          blue = p.blue;
+          magenta = p.mauve;
+          cyan = p.teal;
+          white = p.subtext0;
         };
 
         selection = {
-          background = "#45475a";
-          text = "#cdd6f4";
+          background = p.surface2;
+          text = p.text;
         };
       };
     };
