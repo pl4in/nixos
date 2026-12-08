@@ -1,4 +1,7 @@
 {
+  # sops opens decrypted secrets in $EDITOR; keep nvim from leaving copies in
+  # swap (-n), shada registers (-i NONE) or persistent undo files
+  home.sessionVariables.SOPS_EDITOR = "nvim -n -i NONE -c 'set noundofile'";
 
   programs.nixvim = {
     enable = true;

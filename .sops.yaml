@@ -1,0 +1,11 @@
+# Public age keys allowed to decrypt the files in secrets/.
+# After adding or removing a key here, run: sops updatekeys secrets/secrets.yaml
+keys:
+  - &pranay age1qjxs0utl365xq8n85zhgn7ht65kpqc7yhnq68nsav772du96s46smrd4ju
+  - &cypher age1wke6nmv95aleuh2pp60reju0rhmxar4f5ad3u2ezacel0cclyf6sarsprv
+creation_rules:
+  - path_regex: secrets/[^/]+\.yaml$
+    key_groups:
+      - age:
+          - *pranay
+          - *cypher

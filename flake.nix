@@ -19,6 +19,10 @@
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -29,6 +33,7 @@
       nixvim,
       nix-index-database,
       disko,
+      sops-nix,
       ...
     }:
     let
@@ -47,6 +52,7 @@
           home-manager.nixosModules.home-manager
           lanzaboote.nixosModules.lanzaboote
           disko.nixosModules.disko
+          sops-nix.nixosModules.sops
 
           {
             home-manager.useGlobalPkgs = true;
