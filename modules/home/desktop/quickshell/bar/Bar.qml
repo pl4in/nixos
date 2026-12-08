@@ -120,9 +120,17 @@ Item {
 
     property int battery: -1
     property bool charging: false
+    // plugged in is read from the charger, not the battery: with a charge
+    // limit the battery reports "Not charging" once it's reached, while the
+    // charger is still connected
+    property bool pluggedIn: false
     FileView { id: batCap; path: "/sys/class/power_supply/BAT0/capacity"; printErrors: false; onLoaded: root.battery = parseInt(this.text().trim()) }
     FileView { id: batSt; path: "/sys/class/power_supply/BAT0/status"; printErrors: false; onLoaded: root.charging = this.text().trim() === "Charging" }
-    Timer { interval: 20000; running: true; repeat: true; onTriggered: { batCap.reload(); batSt.reload(); } }
+    FileView { id: acOnline; path: "/sys/class/power_supply/AC0/online"; printErrors: false; onLoaded: root.pluggedIn = this.text().trim() === "1" }
+    // sysfs files don't announce changes, so poll: the cheap plug state
+    // often, so (un)plugging shows within a couple of seconds
+    Timer { interval: 2000; running: true; repeat: true; onTriggered: { acOnline.reload(); batSt.reload(); } }
+    Timer { interval: 20000; running: true; repeat: true; onTriggered: batCap.reload() }
 
     readonly property var sink: Pipewire.defaultAudioSink
     PwObjectTracker { objects: [root.sink] }
@@ -317,7 +325,7 @@ Item {
     }
 
     // ------------------------------------------------------------
-    // Right: 10-tick meters
+    // Right: dial meters
     // ------------------------------------------------------------
     component Meter: Row {
         id: meter
@@ -326,6 +334,15 @@ Item {
         property string label
         property color tone: colors.accent
         property bool off: false
+        // breathe the arc, for something in progress (charging)
+        property bool pulse: false
+        // past full: 0..1 of a second lap drawn over the ring in overTone,
+        // for volume boosted above 100%
+        property real overflow: 0
+        property color overTone: colors.warn
+        property real shownOver: off ? 0 : Math.max(0, Math.min(1, overflow))
+        Behavior on shownOver { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+        readonly property color glyphTone: shownOver > 0 ? overTone : tone
         // the narrow battery glyph is already centred across; the rest sit left
         property real glyphNudgeX: 1
         property real shown: off ? 0 : Math.max(0, Math.min(1, value))
@@ -348,12 +365,42 @@ Item {
                     PathAngleArc { centerX: 14; centerY: 14; radiusX: 12.5; radiusY: 12.5; startAngle: 0; sweepAngle: 360 }
                 }
                 ShapePath {
-                    strokeColor: meter.tone
+                    id: arc
+                    property real breath: 1
+                    strokeColor: Qt.rgba(meter.tone.r, meter.tone.g, meter.tone.b, breath)
                     strokeWidth: 2
                     fillColor: "transparent"
                     capStyle: ShapePath.RoundCap
                     PathAngleArc { centerX: 14; centerY: 14; radiusX: 12.5; radiusY: 12.5; startAngle: -90; sweepAngle: 360 * meter.shown }
                 }
+                // the second lap, a touch thicker so it reads as laid on top
+                ShapePath {
+                    id: overArc
+                    property real glow: 1
+                    strokeColor: Qt.rgba(meter.overTone.r, meter.overTone.g, meter.overTone.b, glow)
+                    strokeWidth: 2.5
+                    fillColor: "transparent"
+                    capStyle: ShapePath.RoundCap
+                    PathAngleArc { centerX: 14; centerY: 14; radiusX: 12.5; radiusY: 12.5; startAngle: -90; sweepAngle: 360 * meter.shownOver }
+                }
+            }
+
+            // the overflow glows while it lasts
+            SequentialAnimation {
+                running: meter.shownOver > 0
+                loops: Animation.Infinite
+                NumberAnimation { target: overArc; property: "glow"; to: 0.55; duration: 700; easing.type: Easing.InOutSine }
+                NumberAnimation { target: overArc; property: "glow"; to: 1; duration: 700; easing.type: Easing.InOutSine }
+                onRunningChanged: if (!running) overArc.glow = 1
+            }
+
+            SequentialAnimation {
+                running: meter.pulse
+                loops: Animation.Infinite
+                NumberAnimation { target: arc; property: "breath"; to: 0.35; duration: 1400; easing.type: Easing.InOutSine }
+                NumberAnimation { target: arc; property: "breath"; to: 1; duration: 1400; easing.type: Easing.InOutSine }
+                // settle back to full when charging stops
+                onRunningChanged: if (!running) arc.breath = 1
             }
             Text {
                 anchors.centerIn: parent
@@ -361,7 +408,7 @@ Item {
                 // centre; nudge them onto the middle of the ring
                 anchors.horizontalCenterOffset: meter.glyphNudgeX
                 anchors.verticalCenterOffset: 1
-                color: meter.off ? colors.dim : meter.tone
+                color: meter.off ? colors.dim : meter.glyphTone
                 font.family: root.monoFont
                 font.pixelSize: 14
                 text: meter.glyph
@@ -373,7 +420,7 @@ Item {
             // the font's box reserves room for descenders, so centring the box
             // leaves the digits sitting a pixel high; nudge them onto the line
             anchors.verticalCenterOffset: 1
-            color: meter.off ? colors.dim : colors.fog
+            color: meter.off ? colors.dim : (meter.shownOver > 0 ? meter.overTone : colors.fog)
             font.family: root.monoFont
             font.pixelSize: 14
             text: meter.label
@@ -392,8 +439,11 @@ Item {
             // and on the speakers swaps in the crossed-out speaker
             glyph: root.muted && root.output === "speaker" ? "󰝟" : root.outputGlyphs[root.output]
             value: Math.min(root.volume, 1)
+            // boosted past 100% (up to the 150% cap): a peach second lap.
+            // Judged on the shown percentage, since stepping the volume
+            // leaves float dust (100% can be 1.0000000002)
+            overflow: Math.max(0, Math.min(Math.round(root.volume * 100), 150) - 100) / 50
             off: root.muted
-            tone: root.volume > 1 ? colors.warn : colors.accent
             label: root.muted ? "muted" : Math.round(root.volume * 100) + "%"
         }
 
@@ -405,11 +455,16 @@ Item {
         }
 
         Meter {
-            glyphNudgeX: 0
+            // the bolt sits further right in its box than the battery glyph
+            glyphNudgeX: root.pluggedIn ? -1 : 0
             visible: root.battery >= 0
-            glyph: root.charging ? "󰂄" : "󰁹"
+            // a bolt whenever the charger is connected; the ring breathes
+            // while power is actually going in, and holds still once the
+            // charge limit is reached
+            glyph: root.pluggedIn ? "󱐋" : "󰁹"
+            pulse: root.charging
             value: root.battery / 100
-            tone: root.charging ? colors.accent
+            tone: root.pluggedIn ? colors.accent
                 : (root.battery <= 15 ? colors.alert : (root.battery <= 30 ? colors.warn : colors.accent))
             label: root.battery + "%"
         }

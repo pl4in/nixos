@@ -202,7 +202,7 @@ Item {
                 text: {
                     const parts = [];
                     if (root.battery >= 0)
-                        parts.push(`${root.charging ? "\u{F0084}" : "\u{F0079}"} ${root.battery}%`);
+                        parts.push(`${root.pluggedIn ? "\u{F140B}" : "\u{F0079}"} ${root.battery}%`);
                     if (root.uptime !== "") parts.push(`up ${root.uptime}`);
                     return parts.join("   ");
                 }
@@ -398,9 +398,22 @@ Item {
         path: "/sys/class/power_supply/BAT0/status"
         onLoaded: root.charging = this.text().trim() === "Charging"
     }
+    // plugged in comes from the charger, as in the bar: with a charge limit
+    // the battery says "Not charging" while the charger is still connected
+    property bool pluggedIn: false
+    FileView {
+        id: acOnline
+        path: "/sys/class/power_supply/AC0/online"
+        printErrors: false
+        onLoaded: root.pluggedIn = this.text().trim() === "1"
+    }
+    Timer {
+        interval: 2000; running: true; repeat: true
+        onTriggered: { acOnline.reload(); batStatus.reload(); }
+    }
     Timer {
         interval: 30000; running: true; repeat: true
-        onTriggered: { batCapacity.reload(); batStatus.reload(); }
+        onTriggered: batCapacity.reload()
     }
 
     // Uptime for the header, from /proc/uptime (seconds since boot).
