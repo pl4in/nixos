@@ -2,7 +2,7 @@
   lib,
   stdenvNoCC,
   grim,
-  wpaperd,
+  coreutils,
   niri,
   quickshell,
   palette,
@@ -21,12 +21,12 @@ stdenvNoCC.mkDerivation {
     cp -r lockscreen launcher bar $out/
 
     substituteInPlace $out/lockscreen/shell.qml \
-      --replace 'grim' '${lib.getExe grim}'
+      --replace 'grim' '${lib.getExe grim}' \
+      --replace-fail '"touch"' '"${lib.getExe' coreutils "touch"}"' \
+      --replace-fail '"rm"' '"${lib.getExe' coreutils "rm"}"'
 
     substituteInPlace $out/lockscreen/LockSurface.qml \
-      --replace-fail '@accent@' '${palette.accent}' \
-      --replace-fail '@wpaperctl@' '${lib.getExe' wpaperd "wpaperctl"}'
-
+      --replace-fail '@accent@' '${palette.accent}'
     substituteInPlace $out/launcher/Launcher.qml \
       --replace-fail '@accent@' '${palette.accent}'
 

@@ -250,34 +250,50 @@ Item {
         }
     }
 
-    Row {
+    // The clock: time over date in one column at the exact centre of the
+    // bar, with the hour strips the same distance out on either side.
+    Column {
+        id: clock
         anchors.centerIn: parent
-        spacing: 16
+        spacing: 0
 
-        HourTicks { anchors.verticalCenter: parent.verticalCenter; from: 0; count: 30; tickHeight: 9 }
-
-        Column {
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: -1
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                color: colors.mist
-                font.family: root.monoFont
-                font.pixelSize: 16
-                font.weight: Font.Bold
-                text: Qt.formatTime(root.now, "HH:mm")
-            }
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                color: colors.dim
-                font.family: root.monoFont
-                font.pixelSize: 9
-                font.letterSpacing: 1.5
-                text: root.now.toLocaleDateString(Qt.locale(), "ddd d MMM").toUpperCase()
-            }
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            color: colors.mist
+            font.family: root.monoFont
+            font.pixelSize: 15
+            font.weight: Font.Bold
+            lineHeight: 0.9
+            text: Qt.formatTime(root.now, "HH:mm")
         }
 
-        HourTicks { anchors.verticalCenter: parent.verticalCenter; from: 30; count: 30; tickHeight: 9 }
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            color: colors.fog
+            font.family: root.monoFont
+            font.pixelSize: 11
+            font.letterSpacing: 1
+            lineHeight: 0.9
+            text: root.now.toLocaleDateString(Qt.locale(), "ddd d MMM").toUpperCase()
+        }
+    }
+
+    HourTicks {
+        anchors.right: clock.left
+        anchors.rightMargin: 16
+        anchors.verticalCenter: parent.verticalCenter
+        from: 0
+        count: 30
+        tickHeight: 9
+    }
+
+    HourTicks {
+        anchors.left: clock.right
+        anchors.leftMargin: 16
+        anchors.verticalCenter: parent.verticalCenter
+        from: 30
+        count: 30
+        tickHeight: 9
     }
 
     // ------------------------------------------------------------

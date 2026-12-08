@@ -9,9 +9,6 @@ import QtQuick
 // screencopy" and "the lock surface has already taken over" -- and it's
 // easy to lose that race with nothing to show for it. Capturing first,
 // while the session is still genuinely unlocked, has no such race.
-//
-// LockSurface prefers the wallpaper wpaperd is showing; this screenshot
-// is the fallback for when that can't be read.
 
 ShellRoot {
     id: root

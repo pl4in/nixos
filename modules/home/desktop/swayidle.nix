@@ -17,7 +17,7 @@ let
     i=0
     while [ "$i" -lt 30 ]; do
       [ -e "''${XDG_RUNTIME_DIR:-/tmp}/quickshell-lock-active" ] && break
-      sleep 0.1
+      ${lib.getExe' pkgs.coreutils "sleep"} 0.1
       i=$((i + 1))
     done
   '';
@@ -31,7 +31,9 @@ in
     events = {
       before-sleep = lib.getExe beforeSleep;
 
-      lock = "${lib.getExe' pkgs.procps "pidof"} quickshell >/dev/null || ${quickshell} -c lockscreen";
+      # -n: skip if a lockscreen is already up (the bar and launcher are
+      # quickshell too, so checking for any quickshell process won't do)
+      lock = "${quickshell} -n -c lockscreen";
 
       after-resume = "${lib.getExe' pkgs.util-linux "rfkill"} unblock wlan";
     };

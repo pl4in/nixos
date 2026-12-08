@@ -124,9 +124,10 @@ in
       screenshot-path = null;
 
       # Quick and physical: nothing runs much past a third of a second. Moves
-      # use springs with a hint of underdamping so they settle with a small
-      # overshoot instead of stopping dead; resizes stay critically damped
-      # (a bouncing window size looks glitchy, and niri syncs moves to it).
+      # and resizes use underdamped springs so they settle with a small
+      # overshoot instead of stopping dead; resize is a touch gentler, since
+      # its contents are being stretched. Open, close and resize share the
+      # accent-rim shaders below.
       animations =
         let
           spring = damping-ratio: stiffness: {
@@ -140,7 +141,30 @@ in
           workspace-switch = spring 0.72 600;
           horizontal-view-movement = spring 0.78 600;
           window-movement = spring 0.72 650;
-          window-resize = spring 1.0 800;
+          # maximize, fullscreen and preset widths: cross-fade the old and
+          # new contents, with the accent rim from window-open glowing at the
+          # midpoint of the resize
+          window-resize = spring 0.82 700 // {
+            custom-shader = ''
+              vec4 resize_color(vec3 coords_curr_geo, vec3 size_curr_geo) {
+                  vec3 c = coords_curr_geo;
+                  if (c.x < 0.0 || c.x > 1.0 || c.y < 0.0 || c.y > 1.0)
+                      return vec4(0.0);
+
+                  float p = niri_clamped_progress;
+                  vec4 prev = texture2D(niri_tex_prev, (niri_geo_to_tex_prev * c).st);
+                  vec4 next = texture2D(niri_tex_next, (niri_geo_to_tex_next * c).st);
+                  vec4 color = mix(prev, next, smoothstep(0.0, 0.7, p));
+
+                  vec2 px = min(c.xy, 1.0 - c.xy) * size_curr_geo.xy;
+                  float edge = 1.0 - smoothstep(0.0, 14.0, min(px.x, px.y));
+                  float glow = edge * sin(3.14159 * p) * 0.6;
+                  color.rgb = mix(color.rgb, ${p.glsl p.accent} * color.a, glow);
+
+                  return color;
+              }
+            '';
+          };
           overview-open-close = spring 0.75 550;
 
           # materialise: lift into place from smaller, with a soft

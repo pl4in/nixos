@@ -35,33 +35,18 @@ Item {
     readonly property string displayFont: "Noto Sans"
 
     // ------------------------------------------------------------
-    // Background: the wallpaper wpaperd is showing on this output, frosted
-    // -- the same glass the terminal, bar and launcher sit on. Falls back to
-    // the screenshot shell.qml took before locking (e.g. if wpaperd isn't
-    // running).
+    // Background: a screenshot of the desktop taken (via grim, in shell.qml)
+    // *before* the lock engaged, so there's no race between "capture the
+    // desktop" and "the lock surface has already replaced it". It's frosted
+    // and darkened below so nothing on it is readable and even a white window
+    // turns into a dark backdrop.
     // ------------------------------------------------------------
     required property string backgroundSource
-    property string wallpaperPath: ""
-
-    Process {
-        command: ["@wpaperctl@", "get-wallpaper", root.screen?.name ?? ""]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const path = this.text.trim();
-                if (path.startsWith("/")) root.wallpaperPath = path;
-            }
-        }
-    }
-
-    readonly property string effectiveSource: root.wallpaperPath !== ""
-        ? "file://" + root.wallpaperPath
-        : root.backgroundSource
 
     Image {
         id: wallpaperShot
         anchors.fill: parent
-        source: root.effectiveSource
+        source: root.backgroundSource
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         // never shown directly: the screenshot fallback must not be readable
@@ -84,7 +69,7 @@ Item {
             interval: 150
             onTriggered: {
                 wallpaperShot.source = "";
-                wallpaperShot.source = root.effectiveSource;
+                wallpaperShot.source = root.backgroundSource;
             }
         }
     }
@@ -94,8 +79,10 @@ Item {
         color: colors.ink
     }
 
-    // Frosted background: blurred enough that nothing behind the lock
-    // (wallpaper, or the desktop screenshot fallback) is readable.
+    // Frosted background: blurred enough that nothing behind the lock is
+    // readable. Lowered contrast squeezes the range toward the middle, so a
+    // white window comes down a lot while a dark desktop barely moves; a
+    // light tint then settles both onto the palette.
     MultiEffect {
         anchors.fill: parent
         source: wallpaperShot
@@ -104,13 +91,16 @@ Item {
         blurEnabled: true
         blurMax: 64
         blur: 1.0
-        blurMultiplier: 0.5
+        blurMultiplier: 0.8
+        contrast: -0.45
+        brightness: -0.18
+        saturation: -0.1
     }
 
     Rectangle {
         anchors.fill: parent
         color: colors.ink
-        opacity: 0.3
+        opacity: 0.35
     }
 
     property var now: new Date()

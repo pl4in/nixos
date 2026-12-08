@@ -8,13 +8,43 @@
 let
   accent = palette.accentName;
   capitalize = s: lib.toUpper (lib.substring 0 1 s) + lib.substring 1 (-1) s;
+
+  # Catppuccin's "dark" cursor (base fill, text outline) with the outline
+  # swapped for the accent: a dark cursor with a lavender edge. Built from
+  # the same source as pkgs.catppuccin-cursors, but only this one variant.
+  cursorName = "catppuccin-mocha-dark-${accent}-cursors";
+  cursorTheme = pkgs.stdenvNoCC.mkDerivation {
+    pname = cursorName;
+    inherit (pkgs.catppuccin-cursors) version src nativeBuildInputs;
+
+    postPatch = ''
+      patchShebangs .
+      substituteInPlace src/templates/svgs.tera \
+        --replace-fail 'set border = flavor.colors["text"]' 'set border = flavor.colors["${accent}"]'
+    '';
+
+    buildPhase = ''
+      runHook preBuild
+      just build mocha dark
+      runHook postBuild
+    '';
+
+    installPhase = ''
+      runHook preInstall
+      mkdir -p $out/share/icons
+      cp -r dist/catppuccin-mocha-dark-cursors $out/share/icons/${cursorName}
+      sed -i 's/^Name=.*/Name=Catppuccin Mocha Dark ${capitalize accent}/' \
+        $out/share/icons/${cursorName}/index.theme
+      runHook postInstall
+    '';
+  };
 in
 {
-  # the cursor follows the accent too
+  # the cursor follows the accent too: dark, with an accent outline
   home.pointerCursor = {
     enable = true;
-    name = "catppuccin-mocha-${accent}-cursors";
-    package = pkgs.catppuccin-cursors."mocha${capitalize accent}";
+    name = cursorName;
+    package = cursorTheme;
     size = 24;
 
     gtk.enable = true;
