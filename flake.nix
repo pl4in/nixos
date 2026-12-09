@@ -2,7 +2,12 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     nixvim.url = "github:nix-community/nixvim";
+    import-tree.url = "github:denful/import-tree";
 
+    flake-parts = {
+      url = "github:hercules-ci/flake-parts";
+      inputs.nixpkgs-lib.follows = "nixpkgs";
+    };
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -26,48 +31,8 @@
   };
 
   outputs =
-    inputs@{
-      nixpkgs,
-      home-manager,
-      lanzaboote,
-      nixvim,
-      nix-index-database,
-      disko,
-      sops-nix,
-      ...
-    }:
-    let
-      vars = import ./vars.nix;
-    in
-    {
-      nixosConfigurations.cypher = nixpkgs.lib.nixosSystem {
-        system = "x86_64-linux";
-
-        specialArgs = { inherit inputs vars; };
-
-        modules = [
-          ./hosts/cypher
-          ./modules/nixos
-
-          home-manager.nixosModules.home-manager
-          lanzaboote.nixosModules.lanzaboote
-          disko.nixosModules.disko
-          sops-nix.nixosModules.sops
-
-          {
-            home-manager.useGlobalPkgs = true;
-            home-manager.useUserPackages = true;
-            home-manager.backupFileExtension = "bak";
-            home-manager.extraSpecialArgs = { inherit inputs vars; };
-
-            home-manager.users.${vars.user.username}.imports = [
-              nixvim.homeModules.nixvim
-              nix-index-database.homeModules.default
-
-              ./modules/home
-            ];
-          }
-        ];
-      };
+    inputs:
+    inputs.flake-parts.lib.mkFlake { inherit inputs; } {
+      imports = [ (inputs.import-tree ./modules) ];
     };
 }
