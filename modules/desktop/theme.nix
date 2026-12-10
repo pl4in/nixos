@@ -42,7 +42,6 @@
       };
     in
     {
-      # the cursor follows the accent too: dark, with an accent outline
       home.pointerCursor = {
         enable = true;
         name = cursorName;

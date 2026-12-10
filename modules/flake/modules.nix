@@ -1,6 +1,5 @@
 { inputs, ... }:
 {
-  # adds the flake.modules.<class>.<name> option (type deferredModule), so
-  # several files can contribute to the same module and have it merge
+  # flake.modules.<class>.<name>, so several files can add to one module
   imports = [ inputs.flake-parts.flakeModules.modules ];
 }

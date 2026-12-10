@@ -130,7 +130,6 @@
         eval "$(dircolors -b)"
         zstyle ':completion:*' list-colors "''${(s.:.)LS_COLORS}"
 
-        # initialize bluetooth autocomplete
         compdef _bt_devices btc bti
       '';
     };

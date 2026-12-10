@@ -154,11 +154,8 @@
 
           screenshot-path = null;
 
-          # Quick and physical: nothing runs much past a third of a second. Moves
-          # and resizes use underdamped springs so they settle with a small
-          # overshoot instead of stopping dead; resize is a touch gentler, since
-          # its contents are being stretched. Open, close and resize share the
-          # accent-rim shaders below.
+          # underdamped springs settle with a small overshoot instead of stopping
+          # dead; resize is gentler since its contents are being stretched
           animations =
             let
               spring = damping-ratio: stiffness: {
@@ -260,7 +257,7 @@
 
           gestures.hot-corners.off = { };
 
-          # nodes that repeat
+          # repeated KDL nodes (several workspaces) can't be attrset keys
           _children = [
             { workspace._args = [ "terminal" ]; }
             { workspace._args = [ "browser" ]; }

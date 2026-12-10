@@ -12,7 +12,6 @@
       quickshell = config.programs.quickshell.package;
       quickshellConfig = pkgs.callPackage ./_package.nix { inherit palette quickshell; };
 
-      # a resident quickshell config, started with the graphical session
       resident = description: name: {
         Unit = {
           Description = description;
@@ -32,8 +31,8 @@
     {
       xdg.configFile."quickshell".source = quickshellConfig;
 
-      # The bar, and the app launcher (kept resident so it opens instantly;
-      # Mod+D in niri.nix and the bar's logo toggle it over IPC).
+      # the launcher stays resident so it opens instantly; niri's Mod+D and the
+      # bar's logo toggle it over IPC
       systemd.user.services.quickshell-bar = resident "quickshell bar" "bar";
       systemd.user.services.quickshell-launcher = resident "quickshell app launcher" "launcher";
     };
