@@ -1,5 +1,5 @@
 {
-  flake.modules.nixos.power = { ... }: {
+  flake.modules.nixos.power = {
     services.thermald.enable = true;
 
     services.tlp = {

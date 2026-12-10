@@ -47,10 +47,6 @@ in
                       mountpoint = "/home";
                       mountOptions = btrfsOptions;
                     };
-                    "@nixos-var" = {
-                      mountpoint = "/var";
-                      mountOptions = btrfsOptions;
-                    };
                     "@nixos-nix" = {
                       mountpoint = "/nix";
                       mountOptions = btrfsOptions;

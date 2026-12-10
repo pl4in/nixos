@@ -6,6 +6,52 @@
 
     fileSystems."/persist".neededForBoot = true;
 
+    boot.initrd.systemd.services.wipe-root = {
+      description = "Retire the old root subvolume and start from an empty one";
+      wantedBy = [ "initrd.target" ];
+      requires = [ "systemd-cryptsetup@root.service" ];
+      # the /dev/mapper node can lag behind cryptsetup finishing
+      after = [
+        "systemd-cryptsetup@root.service"
+        "dev-mapper-root.device"
+      ];
+      before = [ "sysroot.mount" ];
+      unitConfig.DefaultDependencies = false;
+      serviceConfig.Type = "oneshot";
+
+      script = ''
+        set -euo pipefail
+
+        top=/run/btrfs-top
+        mkdir -p "$top"
+        mount -t btrfs -o subvolid=5 /dev/mapper/root "$top"
+        trap 'umount "$top"' EXIT
+
+        old="$top/@nixos-old-roots"
+        mkdir -p "$old"
+
+        if [ -e "$top/@nixos-root" ]; then
+          retired="$old/$(date +%Y-%m-%dT%H%M%S)"
+          mv "$top/@nixos-root" "$retired"
+          # age counts from retirement; the root's own mtime can be weeks old
+          touch "$retired"
+        fi
+
+        find "$old" -mindepth 1 -maxdepth 1 -mtime +14 \
+          -exec btrfs subvolume delete --recursive {} +
+
+        btrfs subvolume create "$top/@nixos-root"
+      '';
+    };
+
+    # the default state file sits directly in /var/lib and is replaced by
+    # rename, so it gets its own persisted directory; without it the monthly
+    # wtmp/btmp rotation never comes due
+    services.logrotate.extraArgs = [
+      "--state"
+      "/var/lib/logrotate/status"
+    ];
+
     preservation = {
       enable = true;
 
@@ -28,14 +74,20 @@
           }
           "/var/log"
           "/var/lib/lastlog"
+          "/var/lib/logrotate"
         ];
       };
     };
 
-    # it would unmount the persisted machine-id to "commit" it
-    systemd.suppressedSystemUnits = [ "systemd-machine-id-commit.service" ];
+    systemd = {
+      # a handy spot for mounting drives by hand, which nothing else recreates
+      tmpfiles.rules = [ "d /mnt 0755 root root -" ];
 
-    # coredumps live in the persisted /var/lib/systemd
-    systemd.coredump.settings.Coredump.MaxUse = "1G";
+      # it would unmount the persisted machine-id to "commit" it
+      suppressedSystemUnits = [ "systemd-machine-id-commit.service" ];
+
+      # coredumps live in the persisted /var/lib/systemd
+      coredump.settings.Coredump.MaxUse = "1G";
+    };
   };
 }
