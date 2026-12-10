@@ -29,6 +29,9 @@
       };
     };
 
-    environment.systemPackages = with pkgs; [ sbctl ];
+    environment = {
+      systemPackages = with pkgs; [ sbctl ];
+      etc."kernel/entry-token".text = "nixos\n";
+    };
   };
 }

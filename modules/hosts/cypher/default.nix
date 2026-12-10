@@ -38,6 +38,7 @@ in
       gaming
       nix-ld
       btop
+      activation
     ]);
 
     home-manager.users.${username}.imports = with homeManager; [
