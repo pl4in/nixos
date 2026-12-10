@@ -306,22 +306,45 @@ Item {
         }
     }
 
-    HourTicks {
+    // Ticks fill through the hour, the dots under them through the minute;
+    // each dot sits under the tick of the same number, so the two read as
+    // one scale.
+    component ClockStrip: Column {
+        id: cs
+        property int from: 0
+        spacing: 3
+        HourTicks { from: cs.from; count: 30; tickHeight: 9 }
+        Row {
+            spacing: 2
+            Repeater {
+                model: 30
+                Rectangle {
+                    required property int index
+                    readonly property int second: cs.from + index
+                    readonly property int now: root.now.getSeconds()
+                    width: 2
+                    height: 2
+                    radius: 1
+                    color: second <= now ? colors.accent : colors.mist
+                    // the leading dot is the brightest, so motion reads at a glance
+                    opacity: second === now ? 1 : (second < now ? 0.5 : 0.14)
+                }
+            }
+        }
+    }
+
+    ClockStrip {
         anchors.right: clock.left
         anchors.rightMargin: 16
         anchors.verticalCenter: parent.verticalCenter
         from: 0
-        count: 30
-        tickHeight: 9
     }
 
-    HourTicks {
+    ClockStrip {
         anchors.left: clock.right
         anchors.leftMargin: 16
         anchors.verticalCenter: parent.verticalCenter
         from: 30
-        count: 30
-        tickHeight: 9
     }
 
     // ------------------------------------------------------------
