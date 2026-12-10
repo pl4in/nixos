@@ -3,6 +3,7 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     nixvim.url = "github:nix-community/nixvim";
     import-tree.url = "github:denful/import-tree";
+    preservation.url = "github:nix-community/preservation";
 
     flake-parts = {
       url = "github:hercules-ci/flake-parts";

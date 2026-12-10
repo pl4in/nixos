@@ -8,8 +8,6 @@ in
     modules = [ nixos.cypher ];
   };
 
-  # everything that makes up cypher: the features it runs, the home modules
-  # its user gets, and the bits that are specific to this hardware
   flake.modules.nixos.cypher = { pkgs, ... }: {
     imports = [
       inputs.disko.nixosModules.disko
@@ -32,13 +30,14 @@ in
       niri
       power
       zsh
-      virtualisation
+      podman
       packages
       git
       gaming
       nix-ld
       btop
       activation
+      ephemeral-root
     ]);
 
     home-manager.users.${username}.imports = with homeManager; [
@@ -92,6 +91,15 @@ in
       fwupd.enable = true;
       btrfs.autoScrub.enable = true;
     };
+
+    # pending firmware updates and fwupd's client key
+    preservation.preserveAt."/persist".directories = [
+      {
+        directory = "/var/lib/fwupd";
+        user = "fwupd-refresh";
+        group = "fwupd-refresh";
+      }
+    ];
 
     system.stateVersion = "26.11";
   };

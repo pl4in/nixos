@@ -5,8 +5,8 @@
 
     sops = {
       defaultSopsFile = ../../secrets/secrets.yaml;
-      # machine key, created by hand with age-keygen; /var survives reboots
-      age.keyFile = "/var/lib/sops-nix/key.txt";
+      # read from /persist directly so decryption doesn't wait on a bind mount
+      age.keyFile = "/persist/var/lib/sops-nix/key.txt";
     };
 
     environment.systemPackages = with pkgs; [

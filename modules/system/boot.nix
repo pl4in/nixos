@@ -33,5 +33,11 @@
       systemPackages = with pkgs; [ sbctl ];
       etc."kernel/entry-token".text = "nixos\n";
     };
+
+    # Secure Boot keys, and the measurements the TPM policy is built from
+    preservation.preserveAt."/persist".directories = [
+      "/var/lib/sbctl"
+      "/var/lib/pcrlock.d"
+    ];
   };
 }

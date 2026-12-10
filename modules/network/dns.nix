@@ -1,6 +1,6 @@
 {
-  # all DNS goes through a local dnscrypt-proxy; NetworkManager is told to
-  # leave resolv.conf alone
+  # NetworkManager would otherwise put the network's resolvers in
+  # resolv.conf, bypassing dnscrypt-proxy
   flake.modules.nixos.dns = {
     networking = {
       nameservers = [
@@ -38,5 +38,17 @@
 
       };
     };
+
+    # the resolver list, otherwise refetched every boot through the
+    # unencrypted bootstrap resolvers; DynamicUser needs private/ at 0700
+    preservation.preserveAt."/persist".directories = [
+      {
+        directory = "/var/cache/private/dnscrypt-proxy";
+        user = "nobody";
+        group = "nogroup";
+        configureParent = true;
+        parent.mode = "0700";
+      }
+    ];
   };
 }
