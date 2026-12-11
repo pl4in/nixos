@@ -12,6 +12,10 @@ in
     {
       sops.secrets.user-password.neededForUsers = true;
 
+      # userborn reads the hash at runtime and restarts only when its own
+      # config changes, so a new password would wait for the next boot
+      systemd.services.userborn.restartTriggers = [ config.sops.defaultSopsFile ];
+
       # sudo's "lectured" marker in /var/db/sudo goes with the root wipe
       security.sudo.extraConfig = "Defaults lecture = never";
 
