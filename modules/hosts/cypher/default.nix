@@ -33,6 +33,7 @@ in
       podman
       packages
       git
+      ssh
       gaming
       nix-ld
       btop
