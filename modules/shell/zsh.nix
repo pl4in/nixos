@@ -31,6 +31,9 @@
         "ff" = "fastfetch";
         "nrs" = "nh os switch";
         "nrb" = "nh os boot";
+        # replace the tty's shell, so niri exiting or crashing (even while
+        # locked) ends the login instead of landing in an authenticated shell
+        "niri-session" = "exec niri-session";
       };
 
       historySubstringSearch = {
