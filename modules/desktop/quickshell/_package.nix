@@ -6,6 +6,7 @@
   niri,
   quickshell,
   palette,
+  howdy,
 }:
 
 stdenvNoCC.mkDerivation {
@@ -35,6 +36,8 @@ stdenvNoCC.mkDerivation {
 
     substituteInPlace $out/lockscreen/LockSurface.qml \
       --replace-fail '@accent@' '${palette.accent}'
+    substituteInPlace $out/lockscreen/pam/face.conf \
+      --replace-fail '@pamHowdy@' '${howdy}/lib/security/pam_howdy.so'
     substituteInPlace $out/launcher/Launcher.qml \
       --replace-fail '@accent@' '${palette.accent}'
 

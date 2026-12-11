@@ -103,6 +103,13 @@ Item {
         opacity: 0.35
     }
 
+    MouseArea {
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.NoButton
+        onPositionChanged: root.context.tryFace(true)
+    }
+
     property var now: new Date()
     Timer { interval: 1000; running: true; repeat: true; onTriggered: root.now = new Date() }
 
@@ -302,6 +309,8 @@ Item {
                             return `wait ${root.context.lockoutSeconds}s`;
                         if (root.context.showFailure)
                             return "wrong password";
+                        if (root.context.faceInProgress)
+                            return "looking for you";
                         return "password";
                     }
                 }
@@ -343,6 +352,9 @@ Item {
 
                     onTextChanged: root.context.currentText = this.text
                     onAccepted: root.context.tryUnlock()
+
+                    // still typed: accepted stays false, so the key passes on
+                    Keys.onPressed: root.context.tryFace(false)
 
                     Connections {
                         target: root.context

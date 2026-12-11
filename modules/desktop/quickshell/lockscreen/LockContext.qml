@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Pam
 
 Scope {
@@ -34,6 +35,86 @@ Scope {
     }
 
     onCurrentTextChanged: root.showFailure = false
+
+    readonly property bool faceInProgress: face.active
+
+    // Wall-clock times (Date.now()): QML timers stop during suspend.
+    // Set by shell.qml when the lock engages.
+    property real lockedAt: Date.now()
+    property real faceStartedAt: 0
+    property real faceRetryAt: 0
+
+    // passive: the pointer entering the lock surface, which also happens when
+    // it's drawn under the pointer; ignored at first, or locking by hand
+    // would match you before you walk away.
+    // After a miss, wait before lighting the camera again, or typing the
+    // password would keep restarting scans.
+    function tryFace(passive) {
+        const now = Date.now();
+        if (face.active || root.unlockInProgress || now < root.faceRetryAt) return;
+        if (passive && now - root.lockedAt < 3000) return;
+
+        // howdy aborts with the lid closed, which would count as a miss;
+        // just after resume the lid can still read closed, so wait it out
+        if (root.lidClosed()) {
+            console.log("face: lid reads closed, waiting for it to open");
+            lidWait.ticks = 0;
+            lidWait.start();
+            return;
+        }
+
+        root.faceStartedAt = now;
+        face.start();
+    }
+
+    function lidClosed() {
+        lidState.reload();
+        return lidState.text().includes("closed");
+    }
+
+    Timer {
+        id: lidWait
+        property int ticks: 0
+        interval: 250
+        repeat: true
+        onTriggered: {
+            ticks += 1;
+            if (!root.lidClosed()) {
+                stop();
+                root.tryFace(false);
+            } else if (ticks >= 12) {
+                stop();
+            }
+        }
+    }
+
+    FileView {
+        id: lidState
+        path: "/proc/acpi/button/lid/LID/state"
+        blockLoading: true
+        printErrors: false
+    }
+
+    // Separate from the password context so both run at once: typing the
+    // password never waits on the camera, and a face match doesn't wait
+    // for Enter.
+    PamContext {
+        id: face
+        configDirectory: "pam"
+        config: "face.conf"
+
+        onCompleted: result => {
+            if (result === PamResult.Success) {
+                root.unlocked();
+            } else if (Date.now() - root.faceStartedAt > 10000) {
+                // far past howdy's 4s timeout: a suspend froze it mid-scan,
+                // and it timed out on waking without having looked
+                Qt.callLater(root.tryFace, false);
+            } else {
+                root.faceRetryAt = Date.now() + 10000;
+            }
+        }
+    }
 
     function tryUnlock() {
         if (root.currentText === "" || root.unlockInProgress || root.lockedOut) return;

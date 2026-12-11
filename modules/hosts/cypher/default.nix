@@ -29,6 +29,7 @@ in
       home-manager
       niri
       keyring
+      howdy
       power
       zsh
       podman

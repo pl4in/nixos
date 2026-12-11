@@ -5,12 +5,16 @@
       lib,
       pkgs,
       palette,
+      osConfig,
       ...
     }:
 
     let
       quickshell = config.programs.quickshell.package;
-      quickshellConfig = pkgs.callPackage ./_package.nix { inherit palette quickshell; };
+      quickshellConfig = pkgs.callPackage ./_package.nix {
+        inherit palette quickshell;
+        howdy = osConfig.services.howdy.package;
+      };
 
       resident = description: name: {
         Unit = {

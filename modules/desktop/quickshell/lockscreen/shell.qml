@@ -30,6 +30,8 @@ ShellRoot {
     readonly property string markerPath: root.runtimeDir + "/quickshell-lock-active"
 
     function engageLock() {
+        if (lock.locked) return;
+        lockContext.lockedAt = Date.now();
         markerTouch.running = true;
         lock.locked = true;
     }
@@ -42,6 +44,13 @@ ShellRoot {
     Process {
         id: markerRemove
         command: ["rm", "-f", root.markerPath]
+    }
+
+    // swayidle calls this on resume, so the scan doesn't depend on the
+    // compositor re-sending pointer enter when the outputs come back
+    IpcHandler {
+        target: "lock"
+        function face(): void { lockContext.tryFace(false); }
     }
 
     LockContext {

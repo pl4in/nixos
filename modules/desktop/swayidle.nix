@@ -37,7 +37,7 @@
           # quickshell too, so checking for any quickshell process won't do)
           lock = "${quickshell} -n -c lockscreen";
 
-          after-resume = "${lib.getExe' pkgs.util-linux "rfkill"} unblock wlan";
+          after-resume = "${lib.getExe' pkgs.util-linux "rfkill"} unblock wlan; ${quickshell} ipc -c lockscreen call lock face";
         };
 
         timeouts = [
