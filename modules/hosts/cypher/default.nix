@@ -28,6 +28,7 @@ in
       account
       home-manager
       niri
+      keyring
       power
       zsh
       podman

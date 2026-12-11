@@ -15,9 +15,16 @@
     ];
   };
 
-  flake.modules.homeManager.sops = {
-    # sops opens decrypted secrets in $EDITOR; keep nvim from leaving copies in
-    # swap (-n), shada registers (-i NONE) or persistent undo files
-    home.sessionVariables.SOPS_EDITOR = "nvim -n -i NONE -c 'set noundofile'";
-  };
+  flake.modules.homeManager.sops =
+    { lib, pkgs, ... }:
+    {
+      home.sessionVariables = {
+        # sops opens decrypted secrets in $EDITOR; keep nvim from leaving copies
+        # in swap (-n), shada registers (-i NONE) or persistent undo files
+        SOPS_EDITOR = "nvim -n -i NONE -c 'set noundofile'";
+
+        # the personal age key lives in the keyring, not in a file
+        SOPS_AGE_KEY_CMD = "${lib.getExe' pkgs.oo7 "oo7-cli"} lookup --secret-only sops=age-key";
+      };
+    };
 }
