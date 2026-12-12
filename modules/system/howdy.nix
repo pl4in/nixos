@@ -22,6 +22,10 @@
           # detection runs on a 2x upscale, so a face at laptop distance stays
           # well above the detector's minimum; ~30ms less per frame than 320
           max_height = 240;
+          # share of near-black pixels above which a frame is skipped unseen;
+          # the emitter only reaches what's close, so with the room behind you
+          # out of its range a usable frame is often ~70% black
+          dark_threshold = 90;
         };
       };
 
