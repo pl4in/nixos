@@ -94,6 +94,7 @@ Item {
         if (!e) return;
         const u = Object.assign({}, root.usage);
         u[e.id] = (u[e.id] ?? 0) + 1;
+        root.usage = u;
         usageFile.setText(JSON.stringify(u));
         e.execute();
         root.closed();
@@ -284,6 +285,13 @@ Item {
             font.letterSpacing: 1
             text: (root.ring[root.selected]?.genericName ?? "").toUpperCase()
         }
+    }
+
+    // the window is reused across opens, so each one starts from scratch here
+    function reset() {
+        input.text = "";
+        root.selected = 0;
+        input.forceActiveFocus();
     }
 
     Component.onCompleted: input.forceActiveFocus()

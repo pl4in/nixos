@@ -327,15 +327,9 @@
             {
               "Mod+Shift+Slash".show-hotkey-overlay = { };
               "Mod+T".spawn = [ "alacritty" ];
-              "Mod+D".spawn = [
-                (lib.getExe config.programs.quickshell.package)
-                "ipc"
-                "-c"
-                "launcher"
-                "call"
-                "launcher"
-                "toggle"
-              ];
+              # the launcher watches this file (quickshell/launcher/shell.qml)
+              "Mod+D".spawn-sh =
+                "${lib.getExe' pkgs.coreutils "touch"} \"$XDG_RUNTIME_DIR\"/quickshell-launcher-toggle";
               "XF86AudioRaiseVolume" = {
                 _props.allow-when-locked = true;
                 spawn-sh = "${wpctl} set-volume @DEFAULT_AUDIO_SINK@ 0.1+ -l 1.5";

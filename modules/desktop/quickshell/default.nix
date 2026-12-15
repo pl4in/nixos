@@ -35,9 +35,14 @@
     {
       xdg.configFile."quickshell".source = quickshellConfig;
 
-      # the launcher stays resident so it opens instantly; niri's Mod+D and the
-      # bar's logo toggle it over IPC
+      # the launcher stays resident so it opens instantly; niri's Mod+D toggles
+      # it by touching this file, the bar's logo over IPC
       systemd.user.services.quickshell-bar = resident "quickshell bar" "bar";
-      systemd.user.services.quickshell-launcher = resident "quickshell app launcher" "launcher";
+      systemd.user.services.quickshell-launcher =
+        lib.recursiveUpdate (resident "quickshell app launcher" "launcher")
+          {
+            # the launcher can only watch a file that exists
+            Service.ExecStartPre = "${lib.getExe' pkgs.coreutils "touch"} %t/quickshell-launcher-toggle";
+          };
     };
 }
