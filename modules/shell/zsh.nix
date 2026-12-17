@@ -3,6 +3,9 @@
     programs.zsh = {
       enable = true;
       enableGlobalCompInit = false;
+      # home-manager's .zshrc sets the prompt and LS_COLORS itself
+      promptInit = "";
+      enableLsColors = false;
     };
   };
 
@@ -122,6 +125,9 @@
       completionInit = ''
         autoload -U promptinit; promptinit
         zstyle ':plugin:ez-compinit' 'compstyle' 'ohmy'
+        # skip compaudit unless the dump is over 20h old; new completions
+        # need `run-compinit -f` to show up sooner
+        zstyle ':plugin:ez-compinit' 'use-cache' yes
       '';
 
       initContent = lib.mkOrder 1000 ''
