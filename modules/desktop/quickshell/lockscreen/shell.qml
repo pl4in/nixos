@@ -20,19 +20,14 @@ ShellRoot {
     // sitting around indefinitely.
     readonly property string bgPath: root.runtimeDir + "/quickshell-lock-bg.png"
 
-    // Touched the instant we actually engage the lock, removed on unlock.
-    // swayidle's before-sleep hook polls for this file so it can wait for
-    // the lock to genuinely be up before letting suspend proceed -- see
-    // the swayidle config notes. Without this, `loginctl lock-session`
-    // returns instantly (it just fires a signal) and suspend can happen
-    // before quickshell has even finished starting up, which is exactly
-    // the "see the desktop for a second after resume" bug.
+    // Present while the compositor has confirmed the lock; swayidle's
+    // before-sleep hook and the system's lock-before-sleep check wait for it,
+    // as `loginctl lock-session` returns before anything is locked.
     readonly property string markerPath: root.runtimeDir + "/quickshell-lock-active"
 
     function engageLock() {
         if (lock.locked) return;
         lockContext.lockedAt = Date.now();
-        markerTouch.running = true;
         lock.locked = true;
     }
 
@@ -80,6 +75,9 @@ ShellRoot {
 
     WlSessionLock {
         id: lock
+
+        // every output is covered, not just requested
+        onSecureChanged: if (secure) markerTouch.running = true;
 
         WlSessionLockSurface {
             id: surface
