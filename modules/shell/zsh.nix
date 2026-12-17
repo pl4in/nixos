@@ -156,22 +156,41 @@
           zstyle ':plugin:ez-compinit' 'use-cache' yes
         '';
 
-        initContent = lib.mkOrder 1000 ''
-          HISTORY_SUBSTRING_SEARCH_ENSURE_UNIQUE=1
-          HISTORY_SUBSTRING_SEARCH_PREFIXED=1
-          HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_FOUND=
-          HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_NOT_FOUND=
+        # the VT draws only its 16 palette colours (zsh drops 256-colour and hex
+        # ones there) and its font has no ❯ or icons; typewritten reads these
+        # when sourced, so this goes ahead of the plugins
+        initContent = lib.mkMerge [
+          (lib.mkOrder 500 ''
+            if [[ $TERM == linux ]]; then
+              TYPEWRITTEN_SYMBOL='>'
+              TYPEWRITTEN_COLOR_MAPPINGS='primary:blue;secondary:blue;accent:white;notice:yellow;info_positive:green;info_negative:red;info_neutral_1:yellow;info_neutral_2:magenta;info_special:cyan'
+              TYPEWRITTEN_COLORS='git_branch:white'
+              export BAT_THEME=ansi
+            fi
+          '')
+          (lib.mkOrder 1000 ''
+            HISTORY_SUBSTRING_SEARCH_ENSURE_UNIQUE=1
+            HISTORY_SUBSTRING_SEARCH_PREFIXED=1
+            HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_FOUND=
+            HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_NOT_FOUND=
 
-          export LS_COLORS="$(<${lsColors})"
-          # the selected completion in the accent, like the launcher's selection
-          zstyle ':completion:*' list-colors "''${(s.:.)LS_COLORS}" "ma=48;2;${rgb p.accent};38;2;${rgb p.base}"
+            # the selected completion in the accent, like the launcher's selection
+            if [[ $TERM == linux ]]; then
+              # eza and ls fall back to their own 16-colour themes
+              unset LS_COLORS
+              zstyle ':completion:*' list-colors "" "ma=44;30"
+            else
+              export LS_COLORS="$(<${lsColors})"
+              zstyle ':completion:*' list-colors "''${(s.:.)LS_COLORS}" "ma=48;2;${rgb p.accent};38;2;${rgb p.base}"
+            fi
 
-          # the prompt's hex colours; zsh writes 24-bit escapes, which the VT
-          # can't show, so map them to the nearest palette entry there
-          [[ $COLORTERM == (truecolor|24bit) ]] || zmodload zsh/nearcolor
-
-          compdef _bt_devices btc bti
-        '';
+            compdef _bt_devices btc bti
+          '')
+          # after home-manager's aliases
+          (lib.mkOrder 1500 ''
+            if [[ $TERM == linux ]]; then alias eza='eza --git'; fi
+          '')
+        ];
       };
 
       programs.eza = {

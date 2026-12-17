@@ -77,6 +77,13 @@ in
       extraModprobeConfig = ''
         options asus_wmi fnlock_default=N
       '';
+
+      # the firmware hands over at full brightness and systemd-backlight only
+      # restores the saved level after the root switch; dim the panel (max 400)
+      # as soon as i915 registers it, for the PIN prompt
+      initrd.services.udev.rules = ''
+        ACTION=="add", SUBSYSTEM=="backlight", KERNEL=="intel_backlight", ATTR{brightness}="60"
+      '';
     };
 
     hardware.graphics = {
