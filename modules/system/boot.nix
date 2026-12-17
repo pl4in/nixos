@@ -42,7 +42,13 @@
 
         # enforces module signatures too, which the rebuilt image can verify;
         # also blocks kexec, /dev/mem, raw I/O ports and MSR writes
-        kernelParams = [ "lockdown=integrity" ];
+        kernelParams = [
+          "lockdown=integrity"
+          # the kernel leaves the IOMMU off by default; the firmware's Thunderbolt
+          # opt-in turns it on for external devices only, leaving internal ones
+          # (wifi, bluetooth, NVMe) able to DMA into all of memory
+          "intel_iommu=on"
+        ];
 
         lanzaboote = {
           enable = true;

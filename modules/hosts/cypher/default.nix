@@ -18,6 +18,7 @@ in
       nix
       locale
       boot
+      kernel-hardening
       audio
       networking
       dns
