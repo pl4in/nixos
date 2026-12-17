@@ -17,12 +17,39 @@ in
       providerDir = "${lib.getLib config.security.tpm2.pkcs11.package}/lib";
       provider = "${providerDir}/libtpm2_pkcs11.so";
 
-      # unlock the token on first use, prompting on the terminal; git and scp
-      # run ssh directly, so a shell function wouldn't cover them
+      oo7-cli = lib.getExe' pkgs.oo7 "oo7-cli";
+      flock = lib.getExe' pkgs.util-linux "flock";
+
+      # hands ssh-add the PIN the wrapper looked up
+      askpass = pkgs.writeShellScript "ssh-tpm-pin" ''
+        printf '%s\n' "$SSH_TPM_PIN"
+      '';
+
+      # unlock the token on first use, with the PIN stored in the keyring or
+      # else by prompting on the terminal; git and scp run ssh directly, so a
+      # shell function wouldn't cover them. Every wrong PIN counts toward the
+      # TPM's lockout, hence one unlock at a time and a stored PIN that failed
+      # isn't tried again this login.
       sshWrapper = pkgs.writeShellScriptBin "ssh" ''
-        # only opening /dev/tty shows there's a terminal; its mode is always 0666
-        if ! ${ssh}/bin/ssh-add -l >/dev/null 2>&1 && ( : </dev/tty ) 2>/dev/null; then
-          SSH_ASKPASS_REQUIRE=never ${ssh}/bin/ssh-add -s ${provider} </dev/tty || true
+        run=''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+        if ! ${ssh}/bin/ssh-add -l >/dev/null 2>&1; then
+          exec 9>"$run/ssh-unlock.lock"
+          ${flock} 9
+          if ! ${ssh}/bin/ssh-add -l >/dev/null 2>&1 && [ ! -e "$run/ssh-pin-failed" ]; then
+            # empty when nothing is stored, which would go to the TPM as a PIN
+            pin=$(${oo7-cli} lookup --secret-only ssh=tpm-pin 2>/dev/null) || pin=
+            if [ -n "$pin" ]; then
+              SSH_TPM_PIN=$pin SSH_ASKPASS=${askpass} SSH_ASKPASS_REQUIRE=force \
+                ${ssh}/bin/ssh-add -s ${provider} </dev/null >/dev/null 2>&1 ||
+                : >"$run/ssh-pin-failed"
+            fi
+            unset pin
+          fi
+          # only opening /dev/tty shows there's a terminal; its mode is always 0666
+          if ! ${ssh}/bin/ssh-add -l >/dev/null 2>&1 && ( : </dev/tty ) 2>/dev/null; then
+            SSH_ASKPASS_REQUIRE=never ${ssh}/bin/ssh-add -s ${provider} </dev/tty || true
+          fi
+          exec 9>&-
         fi
         exec ${ssh}/bin/ssh "$@"
       '';
