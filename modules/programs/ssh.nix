@@ -20,7 +20,8 @@ in
       # unlock the token on first use, prompting on the terminal; git and scp
       # run ssh directly, so a shell function wouldn't cover them
       sshWrapper = pkgs.writeShellScriptBin "ssh" ''
-        if ! ${ssh}/bin/ssh-add -l >/dev/null 2>&1 && [ -r /dev/tty ]; then
+        # only opening /dev/tty shows there's a terminal; its mode is always 0666
+        if ! ${ssh}/bin/ssh-add -l >/dev/null 2>&1 && ( : </dev/tty ) 2>/dev/null; then
           SSH_ASKPASS_REQUIRE=never ${ssh}/bin/ssh-add -s ${provider} </dev/tty || true
         fi
         exec ${ssh}/bin/ssh "$@"
