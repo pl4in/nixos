@@ -86,8 +86,10 @@
       # it would unmount the persisted machine-id to "commit" it
       suppressedSystemUnits = [ "systemd-machine-id-commit.service" ];
 
-      # coredumps live in the persisted /var/lib/systemd
-      coredump.settings.Coredump.MaxUse = "1G";
+      # a crashed process's memory can hold passwords and keys, and dumps would
+      # sit in the persisted /var/lib/systemd; the journal still gets the
+      # backtrace
+      coredump.settings.Coredump.Storage = "none";
     };
   };
 }
