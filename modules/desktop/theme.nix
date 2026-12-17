@@ -1,4 +1,33 @@
 {
+  flake.modules.nixos.theme =
+    { lib, palette, ... }:
+    {
+      # the VT paints its background with colour 0 and bold text with the
+      # bright colours, so 0 is base and 15 is text; the rest follow
+      # alacritty.nix, with normal text a step dimmer than text
+      console.colors = map (lib.removePrefix "#") (
+        with palette;
+        [
+          base
+          red
+          green
+          yellow
+          blue
+          mauve
+          teal
+          subtext1
+          surface2
+          red
+          green
+          yellow
+          blue
+          mauve
+          teal
+          text
+        ]
+      );
+    };
+
   flake.modules.homeManager.theme =
     {
       config,

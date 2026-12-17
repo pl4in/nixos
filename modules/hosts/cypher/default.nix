@@ -25,6 +25,8 @@ in
       sops
       wifi
       fonts
+      palette
+      theme
       account
       home-manager
       niri
