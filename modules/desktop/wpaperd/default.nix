@@ -22,16 +22,25 @@ in
       in
       {
         enable = true;
+
+        # frost.glsl as an extra transition; wpaperd compiles its shaders in
+        package = pkgs.wpaperd.overrideAttrs (old: {
+          postPatch = (old.postPatch or "") + ''
+            cp ${./frost.glsl} daemon/src/render/shaders/Frost.glsl
+            substituteInPlace daemon/src/render/transition.rs --replace-fail \
+              'Fade{} => 300,' \
+              'Fade{} => 300, Frost { strength: f32 = ("strength", 0.035), smoothness: f32 = ("smoothness", 0.35) } => 1400,'
+          '';
+        });
+
         settings = {
           default = {
             mode = "center";
             sorting = "random";
             queue-size = 50;
 
-            # the old wallpaper blurs out as the new one comes into focus --
-            # the frosted-glass idea, applied to the wallpaper itself
-            transition-time = 1200;
-            transition.linear-blur.intensity = 0.12;
+            transition-time = 1400;
+            transition.frost = { };
           };
 
           any = {

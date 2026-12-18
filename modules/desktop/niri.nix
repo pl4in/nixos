@@ -426,7 +426,7 @@
               "Mod+Shift+V".switch-focus-between-floating-and-tiling = { };
               "Mod+W".toggle-column-tabbed-display = { };
               "Mod+Shift+W".spawn = [
-                (lib.getExe' pkgs.wpaperd "wpaperctl")
+                (lib.getExe' config.services.wpaperd.package "wpaperctl")
                 "next-wallpaper"
               ];
               "Print".screenshot = { };
