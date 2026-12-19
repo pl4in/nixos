@@ -209,7 +209,8 @@ Item {
                     Rectangle {
                         anchors.centerIn: parent
                         width: 3
-                        height: ws.busy || ws.urgent ? 13 : 6
+                        // even, like the bar, so they centre on a whole pixel
+                        height: ws.busy || ws.urgent ? 14 : 6
                         radius: 1.5
                         color: ws.urgent ? colors.alert : colors.mist
                         // the sliding marker covers the active slot
@@ -333,10 +334,13 @@ Item {
         }
     }
 
+    // the strips are an odd height in the even bar; the half pixel down lands
+    // them on the clock's centre instead of a pixel above it
     ClockStrip {
         anchors.right: clock.left
         anchors.rightMargin: 16
         anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: 0.5
         from: 0
     }
 
@@ -344,6 +348,7 @@ Item {
         anchors.left: clock.right
         anchors.leftMargin: 16
         anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: 0.5
         from: 30
     }
 
@@ -366,7 +371,7 @@ Item {
         property real shownOver: off ? 0 : Math.max(0, Math.min(1, overflow))
         Behavior on shownOver { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
         readonly property color glyphTone: shownOver > 0 ? overTone : tone
-        // the narrow battery glyph is already centred across; the rest sit left
+        // the narrow battery and bolt glyphs are already centred across; the rest sit left
         property real glyphNudgeX: 1
         property real shown: off ? 0 : Math.max(0, Math.min(1, value))
         Behavior on shown { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
@@ -443,6 +448,9 @@ Item {
             // the font's box reserves room for descenders, so centring the box
             // leaves the digits sitting a pixel high; nudge them onto the line
             anchors.verticalCenterOffset: 1
+            // whole pixels, so the rings to its left sit on the pixel grid and
+            // their glyphs stay centred whatever the label says
+            width: Math.ceil(implicitWidth)
             color: meter.off ? colors.dim : (meter.shownOver > 0 ? meter.overTone : colors.fog)
             font.family: root.monoFont
             font.pixelSize: 14
@@ -478,8 +486,7 @@ Item {
         }
 
         Meter {
-            // the bolt sits further right in its box than the battery glyph
-            glyphNudgeX: root.pluggedIn ? -1 : 0
+            glyphNudgeX: 0
             visible: root.battery >= 0
             // a bolt whenever the charger is connected; the ring breathes
             // while power is actually going in, and holds still once the
