@@ -51,6 +51,7 @@ in
       palette
       theme
       git
+      ssh
       niri
       alacritty
       swayidle
