@@ -7,8 +7,7 @@
         (p7zip.override { enableUnfree = true; })
         libreoffice
         android-tools
-        # (discord.override { withVencord = true; })
-        discord
+        (discord.override { withVencord = true; })
         python314FreeThreading
         # agent-browser drives nixpkgs Chromium instead of downloading Chrome for Testing
         (symlinkJoin {
