@@ -80,11 +80,23 @@
         plugins = [
           {
             name = "typewritten";
-            src = pkgs.fetchFromGitHub {
-              owner = "reobin";
-              repo = "typewritten";
-              rev = "06f8575e24792b2a9cd9539e39b537801ec1b4c0";
-              sha256 = "sha256-KoKBJahmj5p4dx3sIJMpOcIx7iuxO5EkSqD1+1w6IBY=";
+            src = pkgs.applyPatches {
+              name = "typewritten";
+              src = pkgs.fetchFromGitHub {
+                owner = "reobin";
+                repo = "typewritten";
+                rev = "06f8575e24792b2a9cd9539e39b537801ec1b4c0";
+                sha256 = "sha256-KoKBJahmj5p4dx3sIJMpOcIx7iuxO5EkSqD1+1w6IBY=";
+              };
+              # it splits the colour settings with an echo | tr fork per entry,
+              # over half of shell startup; zsh's (s) flag does it in-process
+              postPatch = ''
+                substituteInPlace lib/colors.zsh \
+                  --replace-fail '$(echo $TYPEWRITTEN_COLOR_MAPPINGS | tr ";" "\n")' "$"'{(s:;:)TYPEWRITTEN_COLOR_MAPPINGS}' \
+                  --replace-fail '$(echo $TYPEWRITTEN_COLORS | tr ";" "\n")' "$"'{(s:;:)TYPEWRITTEN_COLORS}' \
+                  --replace-fail '$(echo $tw_value | tr ":" "\n")' "$"'{(s.:.)tw_value}'
+                substituteInPlace typewritten.zsh --replace-fail '$(id -u)' '$UID'
+              '';
             };
           }
           {
