@@ -37,7 +37,11 @@
 
       # the launcher stays resident so it opens instantly; niri's Mod+D toggles
       # it by touching this file, the bar's logo over IPC
-      systemd.user.services.quickshell-bar = resident "quickshell bar" "bar";
+      # the bar is also the notification daemon; which apps may show is
+      # decided at runtime, in the state file it creates here
+      systemd.user.services.quickshell-bar = lib.recursiveUpdate (resident "quickshell bar" "bar") {
+        Service.ExecStartPre = "${lib.getExe' pkgs.coreutils "touch"} %S/quickshell-notifications.json";
+      };
       systemd.user.services.quickshell-launcher =
         lib.recursiveUpdate (resident "quickshell app launcher" "launcher")
           {

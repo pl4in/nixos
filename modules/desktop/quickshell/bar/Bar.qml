@@ -13,6 +13,11 @@ Item {
     id: root
 
     property string screenName: ""
+    // logical size of the screen, to tell a fullscreen window by its size
+    property int screenWidth: 0
+    property int screenHeight: 0
+    // Notifications.qml, shared by every screen's bar
+    property var notifications: null
 
     // ------------------------------------------------------------
     // Design tokens -- Catppuccin Mocha, accent from palette.nix
@@ -50,6 +55,16 @@ Item {
         .sort((a, b) => a.idx - b.idx)
     readonly property var focusedWindow: Object.values(root.windows).find(w => w.is_focused) ?? null
 
+    // niri reports no fullscreen state; a fullscreen window is the one the
+    // size of the whole screen (a maximized one stops at the gaps)
+    readonly property bool covered: {
+        const ws = root.myWorkspaces.find(w => w.is_active);
+        const size = ws ? root.windows[ws.active_window_id]?.layout?.window_size : null;
+        return !!size && size[0] >= root.screenWidth && size[1] >= root.screenHeight;
+    }
+    onCoveredChanged: if (root.notifications) root.notifications.setCovered(root.screenName, root.covered)
+    onNotificationsChanged: if (root.notifications) root.notifications.setCovered(root.screenName, root.covered)
+
     function occupied(wsId) {
         return Object.values(root.windows).some(w => w.workspace_id === wsId);
     }
@@ -77,6 +92,14 @@ Item {
             if (w.is_focused) for (const k in m) m[k] = Object.assign({}, m[k], { is_focused: false });
             m[w.id] = w;
             root.windows = m;
+        } else if (ev.WindowLayoutsChanged) {
+            const m = Object.assign({}, root.windows);
+            for (const [id, layout] of ev.WindowLayoutsChanged.changes)
+                if (m[id]) m[id] = Object.assign({}, m[id], { layout });
+            root.windows = m;
+        } else if (ev.WorkspaceActiveWindowChanged) {
+            const { workspace_id, active_window_id } = ev.WorkspaceActiveWindowChanged;
+            root.workspaces = root.workspaces.map(w => w.id === workspace_id ? Object.assign({}, w, { active_window_id }) : w);
         } else if (ev.WindowClosed) {
             const m = Object.assign({}, root.windows);
             delete m[ev.WindowClosed.id];
@@ -168,6 +191,7 @@ Item {
     // Left: logo, workspace ticks, window title
     // ------------------------------------------------------------
     Row {
+        id: leftRow
         anchors.left: parent.left
         anchors.leftMargin: 16
         anchors.verticalCenter: parent.verticalCenter
@@ -244,8 +268,11 @@ Item {
         }
 
         Text {
+            id: title
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(implicitWidth, root.width * 0.28)
+            // and short of the readout, which is wider than the clock
+            width: Math.max(0, Math.min(implicitWidth, root.width * 0.28,
+                readout.active ? readout.x - leftRow.x - title.x - 24 : Infinity))
             elide: Text.ElideRight
             color: colors.fog
             font.family: root.monoFont
@@ -285,6 +312,8 @@ Item {
         id: clock
         anchors.centerIn: parent
         spacing: 0
+        opacity: readout.active ? 0 : 1
+        Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -298,13 +327,29 @@ Item {
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            color: colors.fog
+            readonly property int missed: root.notifications?.missedCount ?? 0
+            // as wide as the date whatever it shows, so the strips either
+            // side don't move
+            width: dateWidth.implicitWidth
+            horizontalAlignment: Text.AlignHCenter
+            Text {
+                id: dateWidth
+                visible: false
+                font: parent.font
+                text: root.now.toLocaleDateString(Qt.locale(), "ddd d MMM").toUpperCase()
+            }
+            // what was missed stands in for the date, centred under the
+            // time like it. Click: replay them; right-click: clear
+            color: missed > 0 ? colors.accent : colors.fog
             font.family: root.monoFont
             font.pixelSize: 11
             font.letterSpacing: 1
             lineHeight: 0.9
-            text: root.now.toLocaleDateString(Qt.locale(), "ddd d MMM").toUpperCase()
+            text: missed > 0 ? missed + " MISSED" : root.now.toLocaleDateString(Qt.locale(), "ddd d MMM").toUpperCase()
         }
+
+        TapHandler { onTapped: root.notifications?.replay() }
+        TapHandler { acceptedButtons: Qt.RightButton; onTapped: root.notifications?.clearMissed() }
     }
 
     // Ticks fill through the hour, the dots under them through the minute;
@@ -342,6 +387,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: 0.5
         from: 0
+        opacity: clock.opacity
     }
 
     ClockStrip {
@@ -350,6 +396,18 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: 0.5
         from: 30
+        opacity: clock.opacity
+    }
+
+    // a notification takes the clock's place while it's on show
+    Readout {
+        id: readout
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        notifications: root.notifications
+        opacity: active ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
     }
 
     // ------------------------------------------------------------

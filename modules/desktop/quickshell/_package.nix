@@ -48,8 +48,13 @@ stdenvNoCC.mkDerivation {
       --replace-fail '@niri@' '${lib.getExe niri}' \
       --replace-fail '@quickshell@' '${lib.getExe quickshell}'
 
+    substituteInPlace $out/bar/Notifications.qml \
+      --replace-fail '@niri@' '${lib.getExe niri}'
+    substituteInPlace $out/bar/Readout.qml \
+      --replace-fail '@accent@' '${palette.accent}'
+
     # shared type from palette.fonts
-    for f in $out/bar/Bar.qml $out/launcher/Launcher.qml $out/lockscreen/LockSurface.qml; do
+    for f in $out/bar/Bar.qml $out/bar/Readout.qml $out/launcher/Launcher.qml $out/lockscreen/LockSurface.qml; do
       substituteInPlace "$f" \
         --replace-quiet '@monoFont@' '${palette.fonts.mono}' \
         --replace-quiet '@sansFont@' '${palette.fonts.sans}'

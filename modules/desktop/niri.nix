@@ -323,6 +323,7 @@
             let
               wpctl = lib.getExe' pkgs.wireplumber "wpctl";
               brightnessctl = lib.getExe pkgs.brightnessctl;
+              quickshell = lib.getExe config.programs.quickshell.package;
             in
             {
               "Mod+Shift+Slash".show-hotkey-overlay = { };
@@ -331,6 +332,9 @@
               # the launcher watches this file (quickshell/launcher/shell.qml)
               "Mod+D".spawn-sh =
                 "${lib.getExe' pkgs.coreutils "touch"} \"$XDG_RUNTIME_DIR\"/quickshell-launcher-toggle";
+              # the bar's notifications (quickshell/bar/Notifications.qml)
+              "Mod+N".spawn-sh = "${quickshell} ipc -c bar call notifications go";
+              "Mod+Shift+N".spawn-sh = "${quickshell} ipc -c bar call notifications hush";
               "XF86AudioRaiseVolume" = {
                 _props.allow-when-locked = true;
                 spawn-sh = "${wpctl} set-volume @DEFAULT_AUDIO_SINK@ 0.1+ -l 1.5";
