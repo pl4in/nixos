@@ -96,7 +96,13 @@ Item {
         u[e.id] = (u[e.id] ?? 0) + 1;
         root.usage = u;
         usageFile.setText(JSON.stringify(u));
-        e.execute();
+        // in a scope of its own: a child left in the launcher's service
+        // would die whenever the launcher restarts (every config change)
+        if (e.runInTerminal) e.execute();
+        else Quickshell.execDetached({
+            command: ["@systemdRun@", "--user", "--scope", "--collect", "--quiet", "--", ...e.command],
+            workingDirectory: e.workingDirectory,
+        });
         root.closed();
     }
 

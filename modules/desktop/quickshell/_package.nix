@@ -4,6 +4,7 @@
   grim,
   coreutils,
   niri,
+  systemd,
   quickshell,
   palette,
   howdy,
@@ -39,7 +40,8 @@ stdenvNoCC.mkDerivation {
     substituteInPlace $out/lockscreen/pam/face.conf \
       --replace-fail '@pamHowdy@' '${howdy}/lib/security/pam_howdy.so'
     substituteInPlace $out/launcher/Launcher.qml \
-      --replace-fail '@accent@' '${palette.accent}'
+      --replace-fail '@accent@' '${palette.accent}' \
+      --replace-fail '@systemdRun@' '${lib.getExe' systemd "systemd-run"}'
 
     substituteInPlace $out/bar/Bar.qml \
       --replace-fail '@accent@' '${palette.accent}' \
