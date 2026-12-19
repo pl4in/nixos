@@ -1,10 +1,30 @@
 {
   flake.modules.homeManager.alacritty =
-    { lib, palette, ... }:
+    {
+      config,
+      lib,
+      palette,
+      ...
+    }:
     let
       p = palette;
     in
     {
+      # windows opened with `alacritty msg create-window` share this process;
+      # a crash takes all of them down
+      systemd.user.services.alacritty-daemon = {
+        Unit = {
+          Description = "Alacritty daemon";
+          PartOf = [ "graphical-session.target" ];
+          After = [ "graphical-session.target" ];
+        };
+        Service = {
+          ExecStart = "${lib.getExe config.programs.alacritty.package} --daemon";
+          Restart = "on-failure";
+        };
+        Install.WantedBy = [ "graphical-session.target" ];
+      };
+
       programs.alacritty = {
         enable = true;
         settings = {

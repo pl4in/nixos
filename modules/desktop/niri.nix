@@ -326,7 +326,8 @@
             in
             {
               "Mod+Shift+Slash".show-hotkey-overlay = { };
-              "Mod+T".spawn = [ "alacritty" ];
+              # a window from the daemon in alacritty.nix skips process and GPU setup
+              "Mod+T".spawn-sh = "alacritty msg create-window || alacritty";
               # the launcher watches this file (quickshell/launcher/shell.qml)
               "Mod+D".spawn-sh =
                 "${lib.getExe' pkgs.coreutils "touch"} \"$XDG_RUNTIME_DIR\"/quickshell-launcher-toggle";
