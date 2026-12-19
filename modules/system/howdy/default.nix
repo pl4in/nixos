@@ -81,6 +81,10 @@
           };
       };
 
+      # the waiting request, for the bar to show; only root writes it, so no
+      # app can fake one
+      systemd.tmpfiles.rules = [ "f /run/howdy-intent.json 0644 root root -" ];
+
       # enrolled face models
       preservation.preserveAt."/persist".directories = [ "/var/lib/howdy" ];
     };

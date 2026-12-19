@@ -7,6 +7,7 @@ Watches the keyboard whatever has focus, so typing anywhere ends the wait.
 
 import ctypes
 import fcntl
+import json
 import os
 import pwd
 import select
@@ -20,6 +21,8 @@ import time
 # compositor's virtual keyboards never reach evdev
 KEYBOARD = "/dev/input/by-path/platform-i8042-serio-0-event-kbd"
 LOCK = "/run/howdy-intent.lock"
+# what's waiting, for the bar to show; empty otherwise
+REQUEST = "/run/howdy-intent.json"
 PROMPT = b"[sudo] copilot key for face, any other key for password: "
 BUSY = b"[sudo] another sudo is waiting for the copilot key\r\n"
 TIMEOUT = 10
@@ -91,6 +94,88 @@ def process(pid):
     return b"%d %s" % (pid, fields[19])
 
 
+def ancestry(pid, depth=3):
+    """The names of the processes above pid, nearest first."""
+    names = []
+    while len(names) < depth:
+        try:
+            with open(f"/proc/{pid}/stat", "rb") as stat:
+                pid = int(stat.read().rsplit(b")", 1)[1].split()[1])
+            if pid <= 1:
+                break
+            with open(f"/proc/{pid}/comm") as comm:
+                names.append(comm.read().strip())
+        except (OSError, ValueError):
+            break
+    return names
+
+
+def unwrap(argv):
+    """Splits sudo env VAR=value ... command into the variable names set
+    and the command, its program by name rather than store path.
+    """
+    names = []
+    if argv[1:2] == ["env"]:
+        rest = argv[2:]
+        while rest:
+            arg = rest.pop(0)
+            if arg in ("-u", "--unset"):
+                rest = rest[1:]
+            elif arg == "--":
+                break
+            elif arg.startswith("-"):
+                continue
+            elif "=" in arg:
+                names.append(arg.split("=", 1)[0])
+            else:
+                rest.insert(0, arg)
+                break
+        argv = argv[:1] + rest
+    if len(argv) > 1 and not argv[1].startswith("-"):
+        argv[1] = os.path.basename(argv[1])
+    return names, argv
+
+
+def cmdline(pid):
+    """A process's arguments, its program by name rather than path."""
+    with open(f"/proc/{pid}/cmdline", "rb") as f:
+        argv = [a.decode(errors="replace") for a in f.read().split(b"\0")]
+    argv = [a for a in argv if a]
+    return [os.path.basename(argv[0])] + argv[1:] if argv else []
+
+
+def announce(sudo):
+    """Publishes the request; the fd to clear it with, or None."""
+    try:
+        names, argv = unwrap(["sudo"] + cmdline(sudo)[1:])
+        # the job's leader is what was typed at the shell: sudo itself, or
+        # the tool that runs it (nh os switch, not its internal sudo call)
+        leader = os.getpgid(sudo)
+        request = {
+            "job": " ".join(cmdline(leader)) if leader != sudo else "",
+            "command": " ".join(argv),
+            "env": names,
+            "from": ancestry(leader),
+            "tty": os.environ.get("PAM_TTY", "").removeprefix("/dev/"),
+            "deadline": int((time.time() + TIMEOUT) * 1000),
+            "timeout": TIMEOUT * 1000,
+        }
+        fd = os.open(
+            REQUEST,
+            os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW
+            | os.O_CLOEXEC,
+            0o644,
+        )
+    except OSError:
+        return None
+    try:
+        os.fchmod(fd, 0o644)
+        os.write(fd, json.dumps(request).encode())
+    except OSError:
+        pass
+    return fd
+
+
 def interrupt(signum, frame):
     raise SystemExit(1)
 
@@ -135,7 +220,9 @@ def main():
     silent[3] &= ~termios.ECHO
     termios.tcsetattr(tty, termios.TCSANOW, silent)
     key = None
+    request = None
     try:
+        request = announce(parent)
         os.write(tty, PROMPT)
         key = first_key(keyboard)
         if key is not None:
@@ -148,6 +235,8 @@ def main():
             time.sleep(0.05)
             termios.tcflush(tty, termios.TCIFLUSH)
     finally:
+        if request is not None:
+            os.ftruncate(request, 0)
         # unless sudo has died and the shell has set the terminal up since
         if termios.tcgetattr(tty) == silent:
             os.write(tty, b"\r\033[K")
