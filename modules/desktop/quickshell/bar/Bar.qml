@@ -272,7 +272,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             // and short of the readout, which is wider than the clock
             width: Math.max(0, Math.min(implicitWidth, root.width * 0.28,
-                readout.active ? readout.x - leftRow.x - title.x - 24 : Infinity))
+                readout.reveal > 0 ? readout.x - leftRow.x - title.x - 24 : Infinity))
             elide: Text.ElideRight
             color: colors.fog
             font.family: root.monoFont
@@ -312,8 +312,9 @@ Item {
         id: clock
         anchors.centerIn: parent
         spacing: 0
-        opacity: readout.active ? 0 : 1
-        Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        // out before the readout unfolds, back once it has folded away
+        opacity: readout.clockShown ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -406,8 +407,6 @@ Item {
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         notifications: root.notifications
-        opacity: active ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
     }
 
     // ------------------------------------------------------------

@@ -46,7 +46,7 @@ ShellRoot {
             required property var modelData
             screen: modelData
 
-            visible: !!daemon.covered[modelData.name] && stripReadout.active
+            visible: !!daemon.covered[modelData.name] && (stripReadout.active || stripReadout.reveal > 0)
             WlrLayershell.namespace: "notification-strip"
             WlrLayershell.layer: WlrLayer.Overlay
             exclusionMode: ExclusionMode.Ignore
