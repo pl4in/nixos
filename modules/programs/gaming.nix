@@ -6,6 +6,9 @@
   flake.modules.homeManager.gaming =
     { pkgs, ... }:
     {
-      home.packages = [ pkgs.umu-launcher ];
+      home.packages = with pkgs; [
+        umu-launcher
+        mangohud
+      ];
     };
 }
