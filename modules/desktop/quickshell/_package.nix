@@ -3,6 +3,7 @@
   stdenvNoCC,
   grim,
   coreutils,
+  glib,
   niri,
   systemd,
   quickshell,
@@ -45,6 +46,7 @@ stdenvNoCC.mkDerivation {
 
     substituteInPlace $out/bar/Bar.qml \
       --replace-fail '@accent@' '${palette.accent}' \
+      --replace-fail '@gdbus@' '${lib.getExe' glib "gdbus"}' \
       --replace-fail '@niri@' '${lib.getExe niri}' \
       --replace-fail '@quickshell@' '${lib.getExe quickshell}'
 

@@ -180,7 +180,16 @@ Item {
         hdmi: "󰍹",
     })
 
+    // Quickshell looks for NetworkManager once, when Networking is first used,
+    // and never again; a system switch can start the bar while it's down
+    property bool nmReady: false
+    Process {
+        running: true
+        command: ["@gdbus@", "wait", "--system", "org.freedesktop.NetworkManager"]
+        onExited: code => root.nmReady = code === 0
+    }
     readonly property var wifiNet: {
+        if (!root.nmReady) return null;
         for (const d of Networking.devices.values)
             for (const n of (d.networks?.values ?? []))
                 if (n.connected) return n;
