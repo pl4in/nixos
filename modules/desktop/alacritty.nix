@@ -17,6 +17,9 @@
           Description = "Alacritty daemon";
           PartOf = [ "graphical-session.target" ];
           After = [ "graphical-session.target" ];
+          # a restart closes every window, killing a switch run from one of them
+          # before it sets the system profile and boot entry
+          X-SwitchMethod = "keep-old";
         };
         Service = {
           ExecStart = "${lib.getExe config.programs.alacritty.package} --daemon";
